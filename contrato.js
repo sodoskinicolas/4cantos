@@ -647,9 +647,15 @@ function atualizar(){
   $('resumo').textContent=ap?(ap.nome+(q?' · '+q.quarto:'')):'';
   // registro no painel
   if(!tocado.has('inqNome')){ const p=(s.nome||'').split(/\s+/).filter(Boolean); $('inqNome').value=p.length>1?p[0]+' '+p[p.length-1]:(p[0]||''); }
-  const ref=mesRefInfo(); $('lancarTxt').textContent = ref && ref.y===2026 && +s.aluguel>0
-    ? 'Lançar '+dinheiro(+s.aluguel)+' como aluguel previsto de '+MESES[ref.m]+' a DEZ (só nos meses vazios)'
-    : 'Lançar o aluguel previsto nos meses vazios (o painel guarda só 2026)';
+  const ref=mesRefInfo();
+  if(ref && ref.y===2026 && +s.aluguel>0){
+    const cl=caucaoNoLanc(ref), porMes={};
+    cl.itens.forEach(i=>porMes[i.m]=(porMes[i.m]||0)+i.v);
+    const extra=Object.keys(porMes).map(Number).sort((a,b)=>a-b).map(m=>MESES[m]+' fica '+dinheiro(+s.aluguel+porMes[m]));
+    const qual=cl.itens.length?(cl.itens.length>1?' + as 2 parcelas do caução':' + o caução'):'';
+    $('lancarTxt').textContent='Lançar '+dinheiro(+s.aluguel)+' como aluguel previsto de '+MESES[ref.m]+' a DEZ'+qual+' (só nos meses vazios)'+(extra.length?': '+extra.join(', '):'')
+      +(cl.fora.length?'. Fora: '+cl.fora.map(p=>p.qual).join(' e ')+' (data antes de '+MESES[ref.m]+' ou depois de 2026)':'');
+  } else $('lancarTxt').textContent='Lançar o aluguel previsto nos meses vazios (o painel guarda só 2026)';
   $('lancar').disabled=!(ref&&ref.y===2026&&+s.aluguel>0);
   $('registrar').disabled=!(q&&$('inqNome').value.trim());
   /* diz exatamente o que o registro vai mudar: a partir de quando, e quem fica nos meses anteriores */
@@ -661,6 +667,19 @@ function atualizar(){
   if(!tocado.has('msg')) $('msg').value=msgPadrao(s);
 }
 function mesRefInfo(){ const o=$('mesRef').selectedOptions[0]; return o?{y:+o.dataset.y,m:+o.dataset.m}:null; }
+/* parcelas do caução que caem nos meses lançados (2026, do mês de referência em diante), somadas ao aluguel daquele mês.
+   Mês da parcela = mês da data "Pago em" / "2ª parcela em"; sem data, a 1ª vai no mês de referência e a 2ª no seguinte. */
+function caucaoNoLanc(ref){
+  if(!ref||ref.y!==2026) return {itens:[],fora:[]};
+  const cp=caucaoPartes({caucao:$('caucao').value,caucaoParcelas:$('caucaoParcelas').value,caucao1:$('caucao1').value});
+  if(!(cp.c>0)) return {itens:[],fora:[]};
+  const mesDe=(iso,padrao)=>{ const d=parseISO(iso); return d?{y:d.y,m:d.m-1}:{y:2026,m:padrao}; };
+  const partes=cp.n===2?[{v:cp.c1,qual:'1ª parcela do caução',d:mesDe($('caucaoData').value,ref.m)},{v:cp.c2,qual:'2ª parcela do caução',d:mesDe($('caucao2Data').value,ref.m+1)}]
+                       :[{v:cp.c,qual:'caução',d:mesDe($('caucaoData').value,ref.m)}];
+  const itens=[], fora=[];
+  partes.forEach(p=>{ if(!(p.v>0)) return; if(p.d.y===2026&&p.d.m>=ref.m&&p.d.m<12) itens.push({m:p.d.m,v:p.v,qual:p.qual}); else fora.push(p); });
+  return {itens,fora};
+}
 
 /* ---------- registrar no painel ---------- */
 function registrar(){
@@ -670,13 +689,16 @@ function registrar(){
   /* só do mês de referência em diante: os meses anteriores continuam com quem morava antes */
   const mi=!ref?0:ref.y<2026?0:ref.y>2026?12:ref.m;
   if(typeof trocaMorador==='function') trocaMorador(q,mi,nome); else q.inquilino=nome;
-  let n=0;
+  let n=0, cauOk=0, cauPulou=0;
   if($('lancar').checked && ref && ref.y===2026 && v>0){
-    for(let m=ref.m;m<12;m++){ const c=q.meses[MESES[m]]; if(c && !c.v && !c.pago && !(c.pg>0)){ c.v=v; n++; } }
+    const cl=caucaoNoLanc(ref), lancados=new Set();
+    for(let m=ref.m;m<12;m++){ const c=q.meses[MESES[m]]; if(c && !c.v && !c.pago && !(c.pg>0)){ c.v=v; n++; lancados.add(m); } }
+    /* o caução entra junto do aluguel no mês dele (só em mês que acabou de ser lançado: não mexe no que já tinha valor) */
+    cl.itens.forEach(i=>{ const c=q.meses[MESES[i.m]]; if(c&&lancados.has(i.m)){ c.v=Math.round((c.v+i.v)*100)/100; cauOk++; } else cauPulou++; });
   }
   if(typeof save==='function') save();
   desenharQuartos(); atualizar();
-  toast(nome+' registrado no '+q.quarto+(ref&&ref.y<=2026?' a partir de '+MESES_EXT[mi]:'')+(n?', aluguel lançado em '+n+(n>1?' meses.':' mês.'):'.'));
+  toast(nome+' registrado no '+q.quarto+(ref&&ref.y<=2026?' a partir de '+MESES_EXT[mi]:'')+(n?', aluguel lançado em '+n+(n>1?' meses':' mês')+(cauOk?' com o caução junto':'')+'.':'.')+(cauPulou?' O caução não entrou num mês que já tinha valor: ajuste no Lançar.':''));
   feito.morador=true; talvezConcluir();
 }
 
