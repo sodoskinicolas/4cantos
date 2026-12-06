@@ -318,7 +318,7 @@ async function boot(){
  setSync('busy','conectando…');
  if(!await lib()){setSync('off','offline');return;}   /* sem lib: segue offline, sem travar */
  if(!SB){SB=window.supabase.createClient(c.url,c.key,
-   {auth:{persistSession:true,autoRefreshToken:true,storageKey:'4cantos_auth_v2',detectSessionInUrl:false}});}
+   {db:{schema:'quatrocantos'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'4cantos_auth_v2',detectSessionInUrl:false}});}
  if(!AUTHSUB){AUTHSUB=true;
   /* a decisão de login vem daqui (dispara depois que a sessão salva termina de carregar),
      por isso não há mais o "flash" de tela de login antes da sessão hidratar */
@@ -377,7 +377,7 @@ async function conectado(session){
   USER=session.user;ovl(null);setSync('busy','carregando…');
   const t0=Date.now();
   let data,error;
-  try{({data,error}=await SB.from('quatrocantos_painel').select('dados,atualizado_em').eq('user_id',USER.id).maybeSingle());}
+  try{({data,error}=await SB.from('painel').select('dados,atualizado_em').eq('user_id',USER.id).maybeSingle());}
   catch(e){setSync('off','nuvem fora do ar · salvando no aparelho');return;}
   if(error){setSync('off',/fetch|load failed|network/i.test(error.message||'')?'nuvem fora do ar · salvando no aparelho':'offline');return;}
   /* quem vence: edição local pendente ou a nuvem?
@@ -402,7 +402,7 @@ async function conectado(session){
   }
   if(enviar){
    if(data&&data.dados&&!igual) guardarCopia(data.dados,'nuvem');      /* a versão da nuvem fica guardada */
-   const {error:e2}=await SB.from('quatrocantos_painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()});
+   const {error:e2}=await SB.from('painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()});
    if(e2){setSync('off','falha ao salvar');return;}
    if(lastEdit<=t0)setDirty(false);
   } else if(!igual) {
@@ -413,7 +413,7 @@ async function conectado(session){
   ONLINE=true;setSync('ok',enviar&&data&&data.dados?'edições offline enviadas':'sincronizado');renderKeep();
   if(CH){try{SB.removeChannel(CH);}catch(e){}CH=null;}
   CH=SB.channel('painel-'+USER.id).on('postgres_changes',
-   {event:'*',schema:'public',table:'quatrocantos_painel',filter:'user_id=eq.'+USER.id},
+   {event:'*',schema:'quatrocantos',table:'painel',filter:'user_id=eq.'+USER.id},
    p=>{if(Date.now()-lastEdit<5000||isDirty())return; /* não sobrescreve edição local recente/pendente */
     if(p.new&&p.new.dados&&JSON.stringify(p.new.dados)!==JSON.stringify(payload())){
     applyRemote(p.new.dados);renderKeep();setSync('ok','atualizado de outro aparelho');}});
@@ -424,7 +424,7 @@ async function puxarNuvem(){
  if(!ONLINE||!SB||!USER)return;
  if(isDirty()){push();return;}          /* tem edição pendente: envia em vez de puxar */
  if(Date.now()-lastEdit<5000)return;
- try{const {data}=await SB.from('quatrocantos_painel').select('dados').eq('user_id',USER.id).maybeSingle();
+ try{const {data}=await SB.from('painel').select('dados').eq('user_id',USER.id).maybeSingle();
   if(data&&data.dados&&JSON.stringify(data.dados)!==JSON.stringify(payload())){
    applyRemote(data.dados);renderKeep();}}catch(e){}
 }
@@ -439,7 +439,7 @@ function push(){
  setSync('busy','salvando…');clearTimeout(tmr);clearTimeout(retryT);
  tmr=setTimeout(async()=>{
   const t0=Date.now();let error=null;
-  try{({error}=await SB.from('quatrocantos_painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()}));}
+  try{({error}=await SB.from('painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()}));}
   catch(e){error=e;}
   if(error){setSync('off','sem internet · tentando de novo');retryT=setTimeout(push,15000);return;}
   if(lastEdit<=t0)setDirty(false);

@@ -7,13 +7,16 @@ Render, com banco e login no Supabase.
 ## 1. Banco (Supabase)
 
 O banco fica no projeto **suporte-corretor** (`bqfsxpjpdduvjvrwmkqb`, plano Pro, não pausa),
-nas tabelas com prefixo `quatrocantos_`. O SQL está em
-`supabase/migrations/20261206_quatrocantos_painel.sql` (já aplicado):
+no esquema próprio `quatrocantos`, o único exposto na Data API. O SQL está em
+`supabase/migrations/` (já aplicado):
 
-- `quatrocantos_painel`: uma linha por usuário com todo o painel em `jsonb`; RLS deixa cada
+- `quatrocantos.painel`: uma linha por usuário com todo o painel em `jsonb`; RLS deixa cada
   usuário logado ler e gravar só a própria linha; o site público (anon) não lê nada.
-- `quatrocantos_lancamentos` (view): abre o painel em linhas (apartamento, quarto/custo,
+- `quatrocantos.lancamentos` (view): abre o painel em linhas (apartamento, quarto/custo,
   morador, mês, valor, pago, valor baixado) para consultas em SQL.
+
+Em **Project Settings → Data API**, a Data API fica ligada só com o esquema `quatrocantos`
+em *Exposed schemas* (o `public` do suporte-corretor fica fora da API).
 
 O projeto grátis antigo (`rktijrigwvkllofvwhqc`) foi pausado pelo Supabase em 10/11/2026 e
 pode ser reativado no painel do Supabase até 08/02/2027, se for preciso recuperar algo dele.
@@ -45,7 +48,7 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 |---|---|
 | `index.html` | O painel inteiro: interface, cálculos e sincronização |
 | `contrato.js` | Aba **Contrato**: lê os documentos do morador, preenche o contrato padrão de sublocação e gera Word/PDF |
-| `supabase/migrations/` | Tabela `quatrocantos_painel`, view de lançamentos, RLS e realtime |
+| `supabase/migrations/` | Esquema `quatrocantos`: tabela `painel`, view `lancamentos`, RLS e realtime |
 | `render.yaml` | Configuração do site estático no Render |
 | `manifest.json`, `icon-*.png` | Ícone e comportamento de app no celular |
 
@@ -61,7 +64,7 @@ previsto nos meses vazios até dezembro.
 
 ## Dados
 
-Cada usuário tem uma linha na tabela `quatrocantos_painel`, com todo o histórico num campo `jsonb`.
+Cada usuário tem uma linha na tabela `quatrocantos.painel`, com todo o histórico num campo `jsonb`.
 As políticas de RLS garantem que só o dono lê e grava a própria linha. O painel mantém
 uma cópia local, então continua funcionando sem internet e sincroniza ao reconectar.
 O botão **Backup** na aba Resumo exporta tudo num arquivo `.json`.
