@@ -244,9 +244,11 @@ VIAB = loadViab();
 
 /* ================= NUVEM (Supabase) ================= */
 const CFGK='4cantos_cfg';
-const DEFAULT_CFG={url:'https://rktijrigwvkllofvwhqc.supabase.co', key:'sb_publishable_S9qvuMukZIAmHC04-B4zog_1GsKFN0s'};
+/* banco no projeto suporte-corretor (plano Pro, não pausa). O projeto antigo (rktijrigwvkllofvwhqc, grátis) foi pausado em 10/11/2026. */
+const DEFAULT_CFG={url:'https://bqfsxpjpdduvjvrwmkqb.supabase.co', key:'sb_publishable_Q2w9tW90XbFBT9R-zT2Rqg_joXDajhw'};
 let SB=null, USER=null, tmr=null, ONLINE=false, lastEdit=0, AUTHSUB=false, CH=null, CONNECTING=false;
-function cfg(){try{const s=localStorage.getItem(CFGK); if(s) return JSON.parse(s);}catch(e){} return DEFAULT_CFG;}
+/* configuração salva no aparelho apontando para o projeto antigo é ignorada (vale a nova) */
+function cfg(){try{const s=localStorage.getItem(CFGK); if(s){const c=JSON.parse(s); if(c&&c.url&&c.url.indexOf('rktijrigwvkllofvwhqc')<0) return c; localStorage.removeItem(CFGK);}}catch(e){} return DEFAULT_CFG;}
 function renderKeep(){const y=window.scrollY;render();window.scrollTo(0,y);}
 function setSync(cls,txt){const e=document.getElementById('syncLbl');
  if(e){e.className='sync '+cls;e.querySelector('span').textContent=txt;}}
@@ -256,7 +258,7 @@ function ovl(html){const o=document.getElementById('ovl');
 
 function telaConfig(){ovl(`<h3>Conectar à nuvem</h3>
  <p>Cole a chave <b>anon public</b> do seu projeto Supabase (Settings → API Keys → Legacy) e toque em Conectar. A URL já está preenchida.</p>
- <input id="cU" value="https://rktijrigwvkllofvwhqc.supabase.co" autocapitalize="off" autocorrect="off">
+ <input id="cU" value="https://bqfsxpjpdduvjvrwmkqb.supabase.co" autocapitalize="off" autocorrect="off">
  <input id="cK" placeholder="cole aqui a chave anon public" autocapitalize="off" autocorrect="off">
  <button onclick="salvaCfg()">Conectar</button>
  <button class="gh" onclick="ovl(null);setSync('','só neste aparelho')">Usar offline por enquanto</button>
@@ -316,7 +318,7 @@ async function boot(){
  setSync('busy','conectando…');
  if(!await lib()){setSync('off','offline');return;}   /* sem lib: segue offline, sem travar */
  if(!SB){SB=window.supabase.createClient(c.url,c.key,
-   {auth:{persistSession:true,autoRefreshToken:true,storageKey:'4cantos_auth',detectSessionInUrl:false}});}
+   {auth:{persistSession:true,autoRefreshToken:true,storageKey:'4cantos_auth_v2',detectSessionInUrl:false}});}
  if(!AUTHSUB){AUTHSUB=true;
   /* a decisão de login vem daqui (dispara depois que a sessão salva termina de carregar),
      por isso não há mais o "flash" de tela de login antes da sessão hidratar */
@@ -375,7 +377,7 @@ async function conectado(session){
   USER=session.user;ovl(null);setSync('busy','carregando…');
   const t0=Date.now();
   let data,error;
-  try{({data,error}=await SB.from('painel').select('dados,atualizado_em').eq('user_id',USER.id).maybeSingle());}
+  try{({data,error}=await SB.from('quatrocantos_painel').select('dados,atualizado_em').eq('user_id',USER.id).maybeSingle());}
   catch(e){setSync('off','nuvem fora do ar · salvando no aparelho');return;}
   if(error){setSync('off',/fetch|load failed|network/i.test(error.message||'')?'nuvem fora do ar · salvando no aparelho':'offline');return;}
   /* quem vence: edição local pendente ou a nuvem?
@@ -400,7 +402,7 @@ async function conectado(session){
   }
   if(enviar){
    if(data&&data.dados&&!igual) guardarCopia(data.dados,'nuvem');      /* a versão da nuvem fica guardada */
-   const {error:e2}=await SB.from('painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()});
+   const {error:e2}=await SB.from('quatrocantos_painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()});
    if(e2){setSync('off','falha ao salvar');return;}
    if(lastEdit<=t0)setDirty(false);
   } else if(!igual) {
@@ -411,7 +413,7 @@ async function conectado(session){
   ONLINE=true;setSync('ok',enviar&&data&&data.dados?'edições offline enviadas':'sincronizado');renderKeep();
   if(CH){try{SB.removeChannel(CH);}catch(e){}CH=null;}
   CH=SB.channel('painel-'+USER.id).on('postgres_changes',
-   {event:'*',schema:'public',table:'painel',filter:'user_id=eq.'+USER.id},
+   {event:'*',schema:'public',table:'quatrocantos_painel',filter:'user_id=eq.'+USER.id},
    p=>{if(Date.now()-lastEdit<5000||isDirty())return; /* não sobrescreve edição local recente/pendente */
     if(p.new&&p.new.dados&&JSON.stringify(p.new.dados)!==JSON.stringify(payload())){
     applyRemote(p.new.dados);renderKeep();setSync('ok','atualizado de outro aparelho');}});
@@ -422,7 +424,7 @@ async function puxarNuvem(){
  if(!ONLINE||!SB||!USER)return;
  if(isDirty()){push();return;}          /* tem edição pendente: envia em vez de puxar */
  if(Date.now()-lastEdit<5000)return;
- try{const {data}=await SB.from('painel').select('dados').eq('user_id',USER.id).maybeSingle();
+ try{const {data}=await SB.from('quatrocantos_painel').select('dados').eq('user_id',USER.id).maybeSingle();
   if(data&&data.dados&&JSON.stringify(data.dados)!==JSON.stringify(payload())){
    applyRemote(data.dados);renderKeep();}}catch(e){}
 }
@@ -437,7 +439,7 @@ function push(){
  setSync('busy','salvando…');clearTimeout(tmr);clearTimeout(retryT);
  tmr=setTimeout(async()=>{
   const t0=Date.now();let error=null;
-  try{({error}=await SB.from('painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()}));}
+  try{({error}=await SB.from('quatrocantos_painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()}));}
   catch(e){error=e;}
   if(error){setSync('off','sem internet · tentando de novo');retryT=setTimeout(push,15000);return;}
   if(lastEdit<=t0)setDirty(false);
