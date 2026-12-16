@@ -5,7 +5,7 @@
 --   ini / ate = primeiro / último ano em que o item aparece (sem valor = desde 2026 / sem fim)
 --   hist[].m  = mês contado desde jan/2026 (0..11 = 2026, 12 = jan/2027, …)
 -- Vale para o esquema próprio (quatrocantos.painel / quatrocantos.lancamentos, migração 20261206b).
--- NÃO aplicado no banco em 16/12/2026: aplicar depois que a sincronização com o esquema quatrocantos estiver no ar.
+-- Aplicado no banco em 16/12/2026, junto com a Data API expondo só o esquema quatrocantos.
 
 create or replace view quatrocantos.lancamentos
 with (security_invoker = true) as
