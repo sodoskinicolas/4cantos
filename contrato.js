@@ -441,7 +441,19 @@ function apAtual(){ return aps()[st.ai]; }
 function numQuarto(q){ const m=/(\d+)/.exec(q&&q.quarto||''); return m?String(+m[1]):''; }
 function endereco(ap){ return ap? (ap.endereco||ENDERECOS[String(ap.id)]||'') : ''; }
 function moda(lista){ const c={}; let best=0,v=0; lista.forEach(x=>{ if(x>0){ c[x]=(c[x]||0)+1; if(c[x]>best){best=c[x];v=x;} } }); return v; }
-function valorTipico(q){ return q&&q.meses? moda(MESES.map(m=>q.meses[m]&&q.meses[m].v||0)) : 0; }
+/* anos do painel (index.html): 2026 em q.meses, 2027 em diante em q.anos["2027"]; ler/gravar por cel/celW */
+const A0=typeof ANO0!=='undefined'?ANO0:2026;
+const anoHoje=()=>typeof HOJE!=='undefined'?HOJE.ano:new Date().getFullYear();
+const ativo=(o,y)=>typeof ativoNo==='function'?ativoNo(o,y):true;
+const celLe=(o,m,y)=>typeof cel==='function'?cel(o,MESES[m],y):((y===A0&&o.meses&&o.meses[MESES[m]])||{v:0,pago:false});
+const celGrava=(o,m,y)=>typeof celW==='function'?celW(o,MESES[m],y):(o.meses[MESES[m]]=o.meses[MESES[m]]||{v:0,pago:false});
+/* quem mora no quarto no mês de referência menos um (mês anterior pode ser dezembro do ano anterior) */
+const mesAntes=ref=>ref.m>0?{y:ref.y,m:ref.m-1}:{y:ref.y-1,m:11};
+function moradorEm(q,ym){ if(!q||ym.y<A0) return ''; return (typeof nomeNoMes==='function'?nomeNoMes(q,MESES[ym.m],ym.y):(q.inquilino||''))||''; }
+/* valor de aluguel mais comum do quarto, olhando todos os anos */
+function valorTipico(q){ if(!q||!q.meses) return 0;
+  const anos=typeof anosDoItem==='function'?anosDoItem(q):[A0];
+  return moda([].concat(...anos.map(y=>MESES.map((_,m)=>+celLe(q,m,y).v||0)))); }
 
 /* ---------- HTML da aba ---------- */
 function html(){
@@ -595,14 +607,16 @@ function chips(el,itens,ativo,onPick){
 function desenharAps(){
   const lista=aps();
   if(st.ai>=lista.length) { st.ai=-1; st.qi=-1; }
-  chips($('aps'),lista.map((ap,i)=>({v:i,label:ap.nome,sub:ap.quartos.length+' quartos'})),st.ai,v=>{
+  const y=anoHoje();
+  chips($('aps'),lista.map((ap,i)=>({v:i,ap,label:ap.nome,sub:ap.quartos.filter(q=>ativo(q,y)).length+' quartos'})).filter(it=>ativo(it.ap,y)||it.v===st.ai),st.ai,v=>{
     st.ai=v; st.qi=-1; $('end').value=endereco(apAtual()); desenharAps(); desenharQuartos(); desenharValores(); atualizar(); });
   if(!lista.length) $('aps').innerHTML='<p class="ct-hint">Nenhum apartamento no painel. Cadastre na aba Lançar.</p>';
 }
 function desenharQuartos(){
   const ap=apAtual(), el=$('quartos');
   if(!ap){ el.innerHTML='<p class="ct-hint">Escolha o apartamento.</p>'; return; }
-  chips(el,ap.quartos.map((q,i)=>({v:i,label:q.quarto,sub:q.inquilino?q.inquilino:'vago'})),st.qi,v=>{
+  const y=anoHoje();
+  chips(el,ap.quartos.map((q,i)=>({v:i,q,label:q.quarto,sub:q.inquilino?q.inquilino:'vago'})).filter(it=>ativo(it.q,y)||it.v===st.qi),st.qi,v=>{
     st.qi=v; const q=ap.quartos[v], vt=valorTipico(q);
     if(vt && !tocado.has('aluguel')) $('aluguel').value=vt;
     desenharQuartos(); sincronizar(); desenharValores(); atualizar(); });
@@ -610,7 +624,7 @@ function desenharQuartos(){
 function desenharValores(){
   const ap=apAtual(), el=$('valores'); el.innerHTML='';
   if(!ap) return;
-  const vals=[...new Set(ap.quartos.map(valorTipico).filter(v=>v>0))].sort((a,b)=>a-b);
+  const vals=[...new Set(ap.quartos.filter(q=>ativo(q,anoHoje())).map(valorTipico).filter(v=>v>0))].sort((a,b)=>a-b);
   if(!vals.length) return;
   const s=document.createElement('span'); s.className='ct-hint'; s.style.alignSelf='center'; s.textContent='Valores deste apto:'; el.append(s);
   vals.forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.className='ct-chip'; b.textContent=dinheiro(v);
@@ -730,8 +744,8 @@ function atualizar(){
   if(!tocado.has('inqNome')){ const p=(s.nome||'').split(/\s+/).filter(Boolean); $('inqNome').value=p.length>1?p[0]+' '+p[p.length-1]:(p[0]||''); }
   const ref=mesRefInfo();
   let precisaCau=false;
-  if(ref && ref.y===2026 && +s.aluguel>0){
-    $('lancarTxt').textContent='Lançar '+dinheiro(+s.aluguel)+' como aluguel previsto de '+MESES[ref.m]+' a DEZ (só nos meses vazios)';
+  if(ref && ref.y>=A0 && +s.aluguel>0){
+    $('lancarTxt').textContent='Lançar '+dinheiro(+s.aluguel)+' como aluguel previsto de '+MESES[ref.m]+' a DEZ de '+ref.y+' (só nos meses vazios)';
     const cl=caucaoNoLanc(ref);
     precisaCau=$('lancar').checked&&cl.itens.length>0;
     if(precisaCau){
@@ -747,16 +761,16 @@ function atualizar(){
         : st.cauLanc==='devolver'?'Na DRE: o caução novo entra como receita junto do aluguel e a devolução de '+dinheiro(dev)+' sai como despesa "Devolução de caução" em '+MESES[ref.m]+(Math.abs(dev-total)<0.005?', zerando um com o outro.':' (diferença de '+dinheiro(total-dev)+').')+' Os dois ficam a confirmar no Fluxo.'
         : 'Escolha antes de registrar.';
     }
-  } else $('lancarTxt').textContent='Lançar o aluguel previsto nos meses vazios (o painel guarda só 2026)';
+  } else $('lancarTxt').textContent=ref&&ref.y<A0?'Lançar o aluguel previsto nos meses vazios (o painel começa em '+A0+')':'Lançar o aluguel previsto nos meses vazios';
   $('fcaulanc').hidden=!precisaCau;
   $('caulanc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st.cauLanc)));
-  $('lancar').disabled=!(ref&&ref.y===2026&&+s.aluguel>0);
+  $('lancar').disabled=!(ref&&ref.y>=A0&&+s.aluguel>0);
   $('registrar').disabled=!(q&&$('inqNome').value.trim())||(precisaCau&&st.cauLanc===null);
   /* diz exatamente o que o registro vai mudar: a partir de quando, e quem fica nos meses anteriores */
   let rh='';
-  if(q&&ref){ const nomeAntes=ref.y===2026&&ref.m>0&&typeof nomeNoMes==='function'?nomeNoMes(q,MESES[ref.m-1]):'';
-    rh = ref.y>2026 ? 'Entra a partir de '+MESES_EXT[ref.m]+' de '+ref.y+'. Os meses de 2026 não mudam.'
-       : 'Entra no '+q.quarto+' a partir de '+MESES_EXT[ref.m]+(ref.y<2026?' de '+ref.y:'')+'.'+(ref.y===2026&&ref.m>0?(nomeAntes?' Até '+MESES_EXT[ref.m-1]+' continua '+nomeAntes+'.':' Até '+MESES_EXT[ref.m-1]+' fica como vago.'):''); }
+  if(q&&ref){ const pv=mesAntes(ref), nomeAntes=moradorEm(q,pv), ate=MESES_EXT[pv.m]+(pv.y!==ref.y?' de '+pv.y:'');
+    rh = 'Entra no '+q.quarto+' a partir de '+MESES_EXT[ref.m]+' de '+ref.y+'.'
+       + (pv.y>=A0 ? (nomeAntes?' Até '+ate+' continua '+nomeAntes+'.':' Até '+ate+' fica como vago.') : ''); }
   $('reghint').textContent=rh;
   if(!tocado.has('msg')) $('msg').value=msgPadrao(s);
 }
@@ -787,20 +801,20 @@ function irPara(id){
 function aptoNum(ap){ if(!ap) return ''; const id=String(ap.id||'');
   if(/^\d+[A-Za-z]?$/.test(id)) return id;
   const m=/^\s*(\d+[A-Za-z]?)\b/.exec(ap.nome||''); return m?m[1]:''; }
-/* parcelas do caução que caem nos meses lançados (2026, do mês de referência em diante), somadas ao aluguel daquele mês.
+/* parcelas do caução que caem nos meses lançados (do ano e do mês de referência em diante), somadas ao aluguel daquele mês.
    Mês da parcela = mês da data "Pago em" / "2ª parcela em"; sem data, a 1ª vai no mês de referência e a 2ª no seguinte. */
 /* quem morava no quarto antes do mês de referência (o que recebe a devolução do caução) */
-function quemSaiu(ref){ const ap=apAtual(), q=ap&&ap.quartos[st.qi]; if(!q||!ref||ref.y!==2026) return '';
-  const n=ref.m>0&&typeof nomeNoMes==='function'?nomeNoMes(q,MESES[ref.m-1]):(q.inquilino||''); return (n||'').trim(); }
+function quemSaiu(ref){ const ap=apAtual(), q=ap&&ap.quartos[st.qi]; if(!q||!ref||ref.y<A0) return '';
+  const pv=mesAntes(ref), n=pv.y>=A0?moradorEm(q,pv):(q.inquilino||''); return (n||'').trim(); }
 function caucaoNoLanc(ref){
-  if(!ref||ref.y!==2026) return {itens:[],fora:[]};
+  if(!ref||ref.y<A0) return {itens:[],fora:[]};
   const cp=caucaoPartes({caucao:$('caucao').value,caucaoParcelas:$('caucaoParcelas').value,caucao1:$('caucao1').value});
   if(!(cp.c>0)) return {itens:[],fora:[]};
-  const mesDe=(iso,padrao)=>{ const d=parseISO(iso); return d?{y:d.y,m:d.m-1}:{y:2026,m:padrao}; };
+  const mesDe=(iso,padrao)=>{ const d=parseISO(iso); return d?{y:d.y,m:d.m-1}:{y:ref.y,m:padrao}; };
   const partes=cp.n===2?[{v:cp.c1,qual:'1ª parcela do caução',d:mesDe($('caucaoData').value,ref.m)},{v:cp.c2,qual:'2ª parcela do caução',d:mesDe($('caucao2Data').value,ref.m+1)}]
                        :[{v:cp.c,qual:'caução',d:mesDe($('caucaoData').value,ref.m)}];
   const itens=[], fora=[];
-  partes.forEach(p=>{ if(!(p.v>0)) return; if(p.d.y===2026&&p.d.m>=ref.m&&p.d.m<12) itens.push({m:p.d.m,v:p.v,qual:p.qual}); else fora.push(p); });
+  partes.forEach(p=>{ if(!(p.v>0)) return; if(p.d.y===ref.y&&p.d.m>=ref.m&&p.d.m<12) itens.push({m:p.d.m,v:p.v,qual:p.qual}); else fora.push(p); });
   return {itens,fora};
 }
 
@@ -809,30 +823,33 @@ function registrar(){
   const ap=apAtual(), q=ap&&ap.quartos[st.qi], nome=$('inqNome').value.trim().toUpperCase();
   if(!q||!nome) return;
   const ref=mesRefInfo(), v=+$('aluguel').value||0;
-  /* só do mês de referência em diante: os meses anteriores continuam com quem morava antes */
-  const mi=!ref?0:ref.y<2026?0:ref.y>2026?12:ref.m;
+  /* só do mês de referência em diante: os meses anteriores continuam com quem morava antes.
+     mi = mês contado desde jan/2026 (jan/2027 = 12), como no histórico de moradores do painel */
+  const mi=!ref||ref.y<A0?0:(ref.y-A0)*12+ref.m;
   const antigo=quemSaiu(ref);
   if(typeof trocaMorador==='function') trocaMorador(q,mi,nome); else q.inquilino=nome;
   let n=0, cauOk=0, cauPulou=0, devTxt='';
-  if($('lancar').checked && ref && ref.y===2026 && v>0){
-    const cl=caucaoNoLanc(ref), lancados=new Set();
-    for(let m=ref.m;m<12;m++){ const c=q.meses[MESES[m]]; if(c && !c.v && !c.pago && !(c.pg>0)){ c.v=v; n++; lancados.add(m); } }
+  if($('lancar').checked && ref && ref.y>=A0 && v>0){
+    const cl=caucaoNoLanc(ref), lancados=new Set(), Y=ref.y;
+    for(let m=ref.m;m<12;m++){ const c=celLe(q,m,Y); if(!c.v && !c.pago && !(c.pg>0)){ celGrava(q,m,Y).v=v; n++; lancados.add(m); } }
     /* o caução entra junto do aluguel no mês dele (só em mês que acabou de ser lançado: não mexe no que já tinha valor) */
-    if(st.cauLanc==='somar'||st.cauLanc==='devolver') cl.itens.forEach(i=>{ const c=q.meses[MESES[i.m]]; if(c&&lancados.has(i.m)){ c.v=Math.round((c.v+i.v)*100)/100; cauOk++; } else cauPulou++; });
+    if(st.cauLanc==='somar'||st.cauLanc==='devolver') cl.itens.forEach(i=>{ if(lancados.has(i.m)){ const c=celGrava(q,i.m,Y); c.v=Math.round((c.v+i.v)*100)/100; cauOk++; } else cauPulou++; });
     /* devolução ao morador antigo: despesa do apto no mês de referência, a confirmar no Fluxo */
     if(st.cauLanc==='devolver'&&cl.itens.length){
       const total=cl.itens.reduce((a,i)=>a+i.v,0), dev=Math.round((+$('cauDev').value>0?+$('cauDev').value:total)*100)/100;
       const NOME='Devolução de caução';
       let linha=(ap.custos=ap.custos||[]).find(x=>x.nome===NOME);
-      if(!linha){ const meses={}; MESES.forEach(m=>meses[m]={v:0,pago:false}); linha={nome:NOME,meses}; ap.custos.push(linha); }
-      const c=linha.meses[MESES[ref.m]]||(linha.meses[MESES[ref.m]]={v:0,pago:false});
+      if(!linha){ const meses={}; MESES.forEach(m=>meses[m]={v:0,pago:false}); linha={nome:NOME,meses}; if(Y>A0) linha.ini=Y; ap.custos.push(linha); }
+      if(linha.ate!=null && +linha.ate<Y) delete linha.ate;          /* estava encerrada: volta a valer */
+      if(linha.ini!=null && +linha.ini>Y) linha.ini=Y;
+      const c=celGrava(linha,ref.m,Y);
       c.v=Math.round(((+c.v||0)+dev)*100)/100;
-      devTxt=' Devolução de '+dinheiro(dev)+(antigo?' a '+antigo:'')+' lançada em '+MESES[ref.m]+'.';
+      devTxt=' Devolução de '+dinheiro(dev)+(antigo?' a '+antigo:'')+' lançada em '+MESES[ref.m]+'/'+Y+'.';
     }
   }
   if(typeof save==='function') save();
   desenharQuartos(); atualizar();
-  toast(nome+' registrado no '+q.quarto+(ref&&ref.y<=2026?' a partir de '+MESES_EXT[mi]:'')+(n?', aluguel lançado em '+n+(n>1?' meses':' mês')+(cauOk?' com o caução junto':'')+'.':'.')+(cauPulou?' O caução não entrou num mês que já tinha valor: ajuste no Lançar.':'')+devTxt);
+  toast(nome+' registrado no '+q.quarto+(ref?(ref.y<A0?' a partir de janeiro de '+A0:' a partir de '+MESES_EXT[ref.m]+' de '+ref.y):'')+(n?', aluguel lançado em '+n+(n>1?' meses':' mês')+' de '+ref.y+(cauOk?' com o caução junto':'')+'.':'.')+(cauPulou?' O caução não entrou num mês que já tinha valor: ajuste no Lançar.':'')+devTxt);
   feito.morador=true; talvezConcluir();
 }
 
