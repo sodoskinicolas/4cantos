@@ -373,7 +373,51 @@ const CSS=`
 #v-contrato .ct-limpar:active{transform:scale(.97)}
 #v-contrato .ct-tacao{border:0;background:none;color:#1d4ed8;font:800 13.5px inherit;font-family:inherit;padding:6px 4px;margin:-6px 0 -6px 6px;text-decoration:underline}
 #v-contrato .ct-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);z-index:70;background:var(--tx);color:#0d0f14;padding:10px 16px;border-radius:10px;font-size:13.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+/* ---- etapa 6 (gerar e assinar), prévia e assinaturas em andamento ---- */
+#v-contrato .ct-bloco{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#v-contrato .ct-row{display:flex;gap:8px}
+#v-contrato .ct-row>*{flex:1 1 0;min-width:0}
+#v-contrato .ct-dl{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;font-size:13.5px;white-space:nowrap}
+#v-contrato .ct-dl svg,#v-contrato .ct-pronto svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v-contrato .ct-seg2{display:flex;width:100%}
+#v-contrato .ct-seg2 button{flex:1 1 0;font-size:13.5px;font-weight:700;padding:11px 8px}
+#v-contrato .ct-btn.busy{opacity:.7;pointer-events:none}
+#v-contrato .ct-pronto{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--grn);background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.3);border-radius:10px;padding:10px 12px}
+#v-contrato .ct-pronto small{color:var(--mut);font-weight:600;margin-left:auto;text-align:right}
+#v-contrato .ct-falta{display:flex;flex-direction:column;gap:8px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);border-radius:10px;padding:10px 12px}
+#v-contrato .ct-falta b{font-size:13.5px;color:var(--red)}
+#v-contrato .ct-falta .ct-chip{color:var(--tx);border-color:rgba(248,113,113,.35);padding:7px 10px;font-size:12.5px}
+#v-contrato .ct-falta small{font-size:11.5px;color:var(--mut)}
+#v-contrato .ct-st{font-size:10px;letter-spacing:.4px;padding:3px 8px;border-radius:999px;font-weight:800}
+#v-contrato .ct-st.ok{background:rgba(52,211,153,.16);color:var(--grn)}
+#v-contrato .ct-st.ko{background:rgba(248,113,113,.14);color:var(--red)}
+#v-contrato .ct-leg{display:flex;gap:14px;margin:8px 2px 0;font-size:11.5px;color:var(--mut)}
+#v-contrato .ct-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#v-contrato .ct-leg i.f{background:var(--ct-mark)} #v-contrato .ct-leg i.m{background:var(--ct-miss)}
+#v-contrato .ct-flash{animation:ctflash 1.2s ease-out}
+@keyframes ctflash{0%,40%{box-shadow:0 0 0 3px rgba(96,165,250,.6)}100%{box-shadow:0 0 0 0 rgba(96,165,250,0)}}
+#v-contrato textarea#ct_msg{width:100%;box-sizing:border-box;min-height:180px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font:500 15px/1.45 inherit;font-family:inherit;padding:10px;resize:vertical}
+#v-contrato textarea#ct_msg:focus{outline:0;border-color:var(--blu)}
+#v-contrato .ct-and{padding:0}
+#v-contrato .ct-and summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px;font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);font-weight:700}
+#v-contrato .ct-and summary::-webkit-details-marker{display:none}
+#v-contrato .ct-and summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:auto;transition:transform .2s}
+#v-contrato .ct-and[open] summary::after{transform:rotate(-135deg)}
+#v-contrato .ct-and summary small{text-transform:none;letter-spacing:0;font-weight:700;color:var(--amb)}
+#v-contrato .ct-and .ct-zlista{padding:0 14px 14px}
+#v-contrato .ct-limparfim{display:block;margin:4px auto 10px;padding:12px 8px;color:var(--mut);text-decoration:underline;font-weight:600}
+/* computador: etapas à esquerda e a folha do contrato fixa à direita */
+@media (min-width:1100px){
+  #v-contrato .ct-lay{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:22px;align-items:start}
+  #v-contrato .ct-lay>*{grid-column:1}
+  #v-contrato .ct-lay>.ct-prev{grid-column:2;grid-row:1/span 40;position:sticky;top:var(--ct-topo,72px);margin-top:14px;display:flex;flex-direction:column;max-height:calc(100vh - var(--ct-topo,72px) - 96px);margin-bottom:0}
+  #v-contrato .ct-prev .ct-paperwrap{max-height:none;flex:1 1 auto;min-height:0;background:#2a3040;padding:18px}
+  #v-contrato .ct-prev .ct-paper{max-width:680px;margin:0 auto;padding:44px 48px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);border-radius:3px}
+}
 `;
+const ICO_DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+const ICO_COPIA='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+const ICO_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
 const ENDERECOS={'64':'Av. Doutor Vicente Machado, 585','92':'Av. Doutor Vicente Machado, 585','63':'Av. Doutor Vicente Machado, 522','142':'Av. Doutor Vicente Machado, 522'};
 const AI_KEY='4cantos_ai';
@@ -402,7 +446,10 @@ function valorTipico(q){ return q&&q.meses? moda(MESES.map(m=>q.meses[m]&&q.mese
 /* ---------- HTML da aba ---------- */
 function html(){
   return `<style>${CSS}</style>
+<div class="ct-lay">
 <div class="ct-topo"><h2 class="sec">Novo contrato de quarto</h2><button type="button" class="ct-limpar" id="ct_limpar">Limpar</button></div>
+<details class="ct-card ct-and" id="ct_andamento" hidden><summary><span>Assinaturas pela ZapSign</span><small id="ct_andn"></small></summary>
+  <div class="ct-zlista" id="ct_zaplista"></div></details>
 <div class="ct-card"><div class="ct-h"><b>1</b>Documentos do morador</div><div class="ct-stack">
   <label class="ct-drop" for="ct_arq"><b>Escolher fotos ou PDFs</b><span>RG, CNH, CPF, certidão. Pode tirar foto na hora.</span>
     <input type="file" id="ct_arq" multiple accept="image/*,application/pdf"></label>
@@ -484,44 +531,56 @@ function html(){
   <div class="ct-f"><label for="ct_titulo">Título</label><select id="ct_titulo" data-k="titulo"><option>CONTRATO DE SUBLOCAÇÃO DE QUARTO RESIDENCIAL</option><option>CONTRATO DE DIVISÃO DE APARTAMENTO RESIDENCIAL</option></select></div>
 </div></div>
 
-<div class="ct-card"><div class="ct-h"><b>6</b>Gerar contrato</div><div class="ct-stack">
+<div class="ct-card ct-prev"><div class="ct-h">Prévia do contrato<span class="ct-st" id="ct_prevst"></span><small id="ct_resumo"></small></div>
+  <div class="ct-paperwrap"><article class="ct-paper" id="ct_sheet" aria-label="Prévia do contrato"></article></div>
+  <p class="ct-leg"><span><i class="f"></i>preenchido</span><span><i class="m"></i>falta preencher</span></p>
+</div>
+
+<div class="ct-card ct-gerar"><div class="ct-h"><b>6</b>Gerar e mandar para assinar</div><div class="ct-stack">
+  <div id="ct_estado" aria-live="polite"></div>
   <ul class="ct-alerts" id="ct_pend"></ul>
-  <div class="ct-btns">
-    <button type="button" class="ct-btn pri" id="ct_docx">Baixar Word</button>
-    <button type="button" class="ct-btn pri" id="ct_pdf">Baixar PDF</button>
-    <button type="button" class="ct-btn" id="ct_share" hidden>Enviar PDF…</button>
-    <button type="button" class="ct-btn gh" id="ct_copiar">Copiar texto</button>
-    <button type="button" class="ct-btn gh" id="ct_limpar2">Limpar e começar outro</button>
+  <div class="ct-bloco">
+    <span class="ct-lbl">Baixar o contrato</span>
+    <div class="ct-row">
+      <button type="button" class="ct-btn gh ct-dl" id="ct_pdf">${ICO_DL}PDF</button>
+      <button type="button" class="ct-btn gh ct-dl" id="ct_docx">${ICO_DL}Word</button>
+      <button type="button" class="ct-btn gh ct-dl" id="ct_copiar" title="Copiar o texto do contrato">${ICO_COPIA}Copiar</button>
+    </div>
   </div>
-  <div class="ct-zap ct-stack" id="ct_zap">
-    <span class="ct-lbl">ASSINAR PELA ZAPSIGN</span>
-    <button type="button" class="ct-btn pri" id="ct_zapcriar">Enviar para assinar pela ZapSign</button>
-    <label class="ct-check"><input type="checkbox" id="ct_zapcpf" checked>Pedir o CPF do inquilino na assinatura</label>
-    <label class="ct-check"><input type="checkbox" id="ct_zapfoto">Pedir selfie e foto do documento (mais segurança)</label>
-    <p class="ct-hint" id="ct_zaphint">Cria o contrato na ZapSign com você e o inquilino assinando e gera o link para mandar no WhatsApp. Ele assina pelo celular, sem conta e sem instalar nada.</p>
-    <div class="ct-zlista" id="ct_zaplista"></div>
-  </div>
-  <details class="ct-msg"><summary>Mensagem que vai junto no WhatsApp (como assinar pelo gov.br)</summary>
-    <textarea id="ct_msg" rows="14" aria-label="Mensagem que vai junto com o PDF"></textarea>
-    <div class="ct-msgbtns"><button type="button" class="ct-btn gh" id="ct_msgcopiar">Copiar mensagem</button><button type="button" class="ct-link" id="ct_msgpadrao">Voltar ao texto padrão</button></div>
-  </details>
-  <p class="ct-hint">"Enviar PDF…" manda o contrato com essa mensagem e também deixa ela copiada: se o WhatsApp não mostrar o texto, é só colar na conversa. Depois de baixar ou enviar o contrato e registrar o morador, o formulário limpa sozinho para o próximo.</p>
-  <div class="ct-reg ct-stack" id="ct_reg">
-    <span class="ct-lbl">REGISTRAR NO PAINEL</span>
-    <div class="ct-f"><label for="ct_inqNome">Nome do inquilino no painel</label><input id="ct_inqNome" autocapitalize="characters"></div>
-    <label class="ct-check"><input type="checkbox" id="ct_lancar" checked><span id="ct_lancarTxt">Lançar o aluguel previsto nos meses vazios</span></label>
-    <div class="ct-f ct-caulanc" id="ct_fcaulanc" hidden><span class="ct-lbl" id="ct_caulancQ">O caução entra junto como receita?</span>
-      <div class="ct-seg" id="ct_caulanc"><button type="button" data-v="somar" aria-pressed="false">Fica comigo</button><button type="button" data-v="devolver" aria-pressed="false">Paga a devolução de quem saiu</button></div>
-      <div class="ct-f" id="ct_fcaudev" hidden><label for="ct_cauDev" id="ct_lcaudev">Valor devolvido (R$)</label><input id="ct_cauDev" class="ct-num" type="number" inputmode="decimal" min="0" step="10"></div>
-      <p class="ct-hint" id="ct_caulancHint"></p></div>
-    <button type="button" class="ct-btn" id="ct_registrar">Registrar morador no quarto</button>
-    <p class="ct-hint" id="ct_reghint"></p>
+  <div class="ct-bloco">
+    <span class="ct-lbl">Como o morador vai assinar</span>
+    <div class="ct-seg ct-seg2" id="ct_assmodo" role="group" aria-label="Como o morador vai assinar"><button type="button" data-v="zap" aria-pressed="true">Link da ZapSign</button><button type="button" data-v="gov" aria-pressed="false">PDF pelo gov.br</button></div>
+    <div class="ct-stack" id="ct_bzap">
+      <p class="ct-hint">Você e o morador assinam pela ZapSign. Ele recebe um link no WhatsApp e assina pelo celular, sem criar conta.</p>
+      <label class="ct-check"><input type="checkbox" id="ct_zapcpf" checked>Pedir o CPF do morador na assinatura</label>
+      <label class="ct-check"><input type="checkbox" id="ct_zapfoto">Pedir selfie e foto do documento (mais segurança)</label>
+      <button type="button" class="ct-btn pri" id="ct_zapcriar">Criar link de assinatura</button>
+      <div class="ct-zlista" id="ct_zapnovo"></div>
+    </div>
+    <div class="ct-stack" id="ct_bgov" hidden>
+      <p class="ct-hint" id="ct_govhint">O morador assina de graça pelo gov.br, no celular. Mande o PDF com esta mensagem de passo a passo (dá para editar):</p>
+      <textarea id="ct_msg" rows="8" aria-label="Mensagem que vai junto com o PDF"></textarea>
+      <div class="ct-row">
+        <button type="button" class="ct-btn pri" id="ct_share" hidden>Enviar PDF com a mensagem</button>
+        <button type="button" class="ct-btn" id="ct_msgcopiar">Copiar mensagem</button>
+      </div>
+      <button type="button" class="ct-link" id="ct_msgpadrao" hidden>Voltar ao texto padrão</button>
+    </div>
   </div>
 </div></div>
 
-<div class="ct-card"><div class="ct-h"><b>7</b>Prévia<small id="ct_resumo"></small></div>
-  <div class="ct-paperwrap"><article class="ct-paper" id="ct_sheet" aria-label="Prévia do contrato"></article></div>
-  <p class="ct-hint" style="margin-top:8px">Amarelo: preenchido. Vermelho: falta preencher.</p>
+<div class="ct-card" id="ct_reg"><div class="ct-h"><b>7</b>Registrar no painel</div><div class="ct-stack">
+  <div class="ct-f"><label for="ct_inqNome">Nome do morador no painel</label><input id="ct_inqNome" autocapitalize="characters"></div>
+  <label class="ct-check"><input type="checkbox" id="ct_lancar" checked><span id="ct_lancarTxt">Lançar o aluguel previsto nos meses vazios</span></label>
+  <div class="ct-f ct-caulanc" id="ct_fcaulanc" hidden><span class="ct-lbl" id="ct_caulancQ">O caução entra junto como receita?</span>
+    <div class="ct-seg" id="ct_caulanc"><button type="button" data-v="somar" aria-pressed="false">Fica comigo</button><button type="button" data-v="devolver" aria-pressed="false">Paga a devolução de quem saiu</button></div>
+    <div class="ct-f" id="ct_fcaudev" hidden><label for="ct_cauDev" id="ct_lcaudev">Valor devolvido (R$)</label><input id="ct_cauDev" class="ct-num" type="number" inputmode="decimal" min="0" step="10"></div>
+    <p class="ct-hint" id="ct_caulancHint"></p></div>
+  <button type="button" class="ct-btn" id="ct_registrar">Registrar morador no quarto</button>
+  <p class="ct-hint" id="ct_reghint"></p>
+  <p class="ct-hint">Depois de gerar o contrato e registrar o morador, o formulário limpa sozinho para o próximo.</p>
+</div></div>
+<button type="button" class="ct-link ct-limparfim" id="ct_limpar2">Limpar e começar outro contrato</button>
 </div>
 <div class="ct-toast" id="ct_toast" hidden></div>`;
 }
@@ -598,7 +657,8 @@ function sincronizar(){
     ? 'Término como nos seus contratos: '+(st.meses-1)+' meses após o início.'
     : 'Término ajustado à mão. <button type="button" class="ct-link" id="ct_resetT">Voltar ao cálculo padrão</button>';
   const r=$('resetT'); if(r) r.onclick=()=>{ tocado.delete('termino'); sincronizar(); atualizar(); };
-  const ap=apAtual(); $('endhint').textContent = ap && !ap.endereco && !ENDERECOS[String(ap.id)] ? 'Endereço não cadastrado para este apto. Digite uma vez; fica salvo no painel.' : '';
+  const ap=apAtual(); $('endhint').textContent = ap && !aptoNum(ap) ? 'O nome deste apartamento não começa com o número do apto. Corrija em Lançar → editar (ex.: "105 - Marieta"): o número vai no contrato.'
+    : ap && !ap.endereco && !ENDERECOS[String(ap.id)] ? 'Endereço não cadastrado para este apto. Digite uma vez; fica salvo no painel.' : '';
 }
 
 /* ---------- estado e contrato ---------- */
@@ -613,7 +673,7 @@ function estado(){
     nome:v('nome').toUpperCase(), nacionalidade:v('nacionalidade'), estadoCivil:$('estadoCivil').value, profissao:v('profissao'),
     naturalidade:v('naturalidade').toUpperCase(), nascimento:v('nascimento'), rg:v('rg'), rgEmissor:v('rgEmissor').toUpperCase(), cpf:v('cpf'),
     mae:v('mae').toUpperCase(), pai:v('pai').toUpperCase(),
-    quarto:q?numQuarto(q):'', imovelTexto: ap&&end ? end+', apto '+ap.id : '',
+    quarto:q?numQuarto(q):'', imovelTexto: ap&&end&&aptoNum(ap) ? end+', apto '+aptoNum(ap) : '',
     aluguel:v('aluguel'), primeiroValor:v('primeiroValor'), pag1Data:$('pag1Data').value, mesRef:$('mesRef').value, vencimento:st.vencimento,
     incluso:$('incluso').checked, formaTexto,
     caucao:v('caucao'), caucaoParcelas:$('caucaoParcelas').value, caucaoData:$('caucaoData').value, caucao1:v('caucao1'), caucao2Data:$('caucao2Data').value,
@@ -623,7 +683,7 @@ function estado(){
 function runsHTML(runs){ return runs.map(r=>{ let h=escH(r.t); if(r.b) h='<b>'+h+'</b>'; if(r.miss) return '<mark class="miss">'+h+'</mark>'; if(r.f) return '<mark>'+h+'</mark>'; return h; }).join(''); }
 function pendencias(s,blocks){
   const P=[], faltas=[...new Set(blocks.flatMap(b=>b.runs).filter(r=>r.miss).map(r=>r.t.replace(/[\[\]]/g,'')))];
-  if(faltas.length) P.push({t:'Falta: '+faltas.join(', ')+'.',ko:1,bloq:1});
+  if(faltas.length) P.push({t:'Falta: '+faltas.join(', ')+'.',ko:1,bloq:1,falta:1});
   if(s.cpf&&!cpfValido(s.cpf)) P.push({t:'O CPF '+s.cpf+' não confere (dígito verificador). Confira no documento.',ko:1,bloq:1});
   if(s.nascimento){ const a=idade(s.nascimento); if(a===null) P.push({t:'Nascimento fora do formato dd/mm/aaaa.',ko:1,bloq:1}); else if(a<18) P.push({t:'Morador com '+a+' anos: o contrato diz "maior". Menor precisa de responsável assinando.',ko:1}); }
   if(s.inicio&&s.termino&&s.termino<=s.inicio) P.push({t:'O término está antes do início.',ko:1,bloq:1});
@@ -647,9 +707,21 @@ function atualizar(){
     if(b.k==='sig') return '<div class="sg"><b>'+runsHTML(b.runs)+'</b><small>'+escH((b.sub?b.sub+' · ':'')+b.papel)+'</small></div>';
     return '<p>'+runsHTML(b.runs)+'</p>'; }).join('');
   const P=pendencias(s,blocks), ul=$('pend'); ul.innerHTML='';
-  if(!P.length) ul.innerHTML='<li class="ok">Tudo preenchido. Confira a prévia e baixe.</li>';
-  P.forEach(p=>{ const li=document.createElement('li'); if(p.ko) li.className='ko'; li.textContent=p.t; ul.append(li); });
-  const bloq=P.some(p=>p.bloq); ['docx','pdf','share','zapcriar'].forEach(k=>$(k).disabled=bloq);
+  /* o que falta vira botão que leva ao campo; os outros avisos ficam na lista */
+  const faltas=[...new Set(blocks.flatMap(b=>b.runs).filter(r=>r.miss).map(r=>r.t.replace(/[\[\]]/g,'')))];
+  P.filter(p=>!p.falta).forEach(p=>{ const li=document.createElement('li'); if(p.ko) li.className='ko'; li.textContent=p.t; ul.append(li); });
+  const bloq=P.some(p=>p.bloq), est=$('estado');
+  const apq=apAtual(), qq=apq&&apq.quartos[st.qi];
+  if(faltas.length){
+    const campos=[...new Set(faltas.map(campoDaFalta))];
+    est.innerHTML='<div class="ct-falta"><b>'+(campos.length===1?'Falta 1 campo':'Faltam '+campos.length+' campos')+' para gerar</b><div class="ct-chips"></div><small>Toque num campo para ir até ele.</small></div>';
+    const box=est.querySelector('.ct-chips');
+    campos.forEach(id=>{ const b=document.createElement('button'); b.type='button'; b.className='ct-chip'; b.textContent=NOME_CAMPO[id]||id; b.onclick=()=>irPara(id); box.append(b); });
+  } else if(bloq) est.innerHTML='<div class="ct-falta"><b>Corrija o que está em vermelho abaixo para gerar</b></div>';
+  else est.innerHTML='<div class="ct-pronto">'+ICO_OK+'<span>Pronto para gerar</span><small>'+escH(apq?(apq.nome+(qq?' · '+qq.quarto:'')):'')+'</small></div>';
+  const nf=new Set(faltas.map(campoDaFalta)).size, pst=$('prevst'); pst.className='ct-st '+(bloq?'ko':'ok'); pst.textContent=nf?('FALTAM '+nf):bloq?'CONFERIR':'PRONTO';
+  ['docx','pdf','share','zapcriar'].forEach(k=>$(k).disabled=bloq);
+  $('msgpadrao').hidden=!tocado.has('msg');
   const a=idade(s.nascimento); $('tIdade').innerHTML=a===null?'':'<span class="ct-tag'+(a<18?' ko':'')+'">'+a+' anos</span>';
   $('tCpf').innerHTML=!s.cpf?'':(cpfValido(s.cpf)?'<span class="ct-tag">válido</span>':'<span class="ct-tag ko">não confere</span>');
   const ap=apAtual(), q=ap&&ap.quartos[st.qi];
@@ -689,6 +761,32 @@ function atualizar(){
   if(!tocado.has('msg')) $('msg').value=msgPadrao(s);
 }
 function mesRefInfo(){ const o=$('mesRef').selectedOptions[0]; return o?{y:+o.dataset.y,m:+o.dataset.m}:null; }
+/* leva do item que falta ao campo dele (rola até lá, destaca e põe o cursor) */
+const CAMPO_DA_FALTA={'NOME COMPLETO':'nome','NOME':'nome','nacionalidade':'nacionalidade','cidade/UF de nascimento':'naturalidade',
+  'data de nascimento':'nascimento','RG ou CPF':'rg','nº do quarto':'quartos','endereço e apto':'end','data do 1º pagamento':'pag1Data',
+  'mês':'mesRef','valor':'aluguel','valor do aluguel':'aluguel','dia':'venc','valor da caução':'caucao','valor da 1ª parcela':'caucao1',
+  'valor da 2ª parcela':'caucao1','data da caução':'caucaoData','data da 1ª parcela':'caucaoData','data da 2ª parcela':'caucao2Data',
+  'início':'inicio','término':'termino','data':'assinatura','texto da exceção a5':'textoCurso'};
+/* nome do campo como aparece na tela */
+const NOME_CAMPO={nome:'Nome completo',nacionalidade:'Nacionalidade',naturalidade:'Natural de',nascimento:'Nascimento',rg:'RG ou CPF',
+  aps:'Apartamento',quartos:'Quarto',end:'Endereço do prédio',pag1Data:'1º pagamento',mesRef:'Referente a',aluguel:'Aluguel mensal',
+  venc:'Vencimento',caucao:'Caução',caucao1:'Parcelas do caução',caucaoData:'Data do caução',caucao2Data:'2ª parcela do caução',
+  inicio:'Início',termino:'Término',assinatura:'Assinado em',textoCurso:'Texto da exceção a5'};
+function campoDaFalta(rotulo){ let id=CAMPO_DA_FALTA[rotulo]||'nome';
+  if((id==='quartos'||id==='end')&&!apAtual()) id='aps';
+  return id; }
+function irPara(id){
+  const el=$(id); if(!el) return;
+  const alvo=el.closest('.ct-f')||el;
+  alvo.scrollIntoView({block:'center',behavior:'smooth'});
+  alvo.classList.remove('ct-flash'); void alvo.offsetWidth; alvo.classList.add('ct-flash');
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(_){ el.focus(); } },350);
+}
+/* número do apto para o contrato: o id dos aptos antigos (142, 64…) ou o número do começo do nome
+   ("105 - Marieta"). Apto criado no app tem id interno "ap17…", que não pode ir para o contrato. */
+function aptoNum(ap){ if(!ap) return ''; const id=String(ap.id||'');
+  if(/^\d+[A-Za-z]?$/.test(id)) return id;
+  const m=/^\s*(\d+[A-Za-z]?)\b/.exec(ap.nome||''); return m?m[1]:''; }
 /* parcelas do caução que caem nos meses lançados (2026, do mês de referência em diante), somadas ao aluguel daquele mês.
    Mês da parcela = mês da data "Pago em" / "2ª parcela em"; sem data, a 1ª vai no mês de referência e a 2ª no seguinte. */
 /* quem morava no quarto antes do mês de referência (o que recebe a devolução do caução) */
@@ -769,7 +867,7 @@ async function reduzir(file,max=1600){
     return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.88));
   } finally { URL.revokeObjectURL(url); }
 }
-const MODELO='claude-sonnet-5-5', MODELO_RESERVA='claude-haiku-4-5-20251001';
+const MODELO='claude-sonnet-5-5', MODELO_RESERVA='claude-haiku-5-5';
 function explicaErro(e){
   const m=e.msg||'';
   if(e.http===401||/x-api-key|authentication|API key not valid|API_KEY_INVALID/i.test(m)) return 'A chave da API não foi aceita. Confira em "Configurar leitura automática".';
@@ -872,24 +970,25 @@ function desenharThumbs(){
 /* ---------- saída ---------- */
 function nomeArquivo(ext){
   const s=ultimo.s, ap=apAtual(), p=(s.nome||'MORADOR').split(/\s+/), curto=p.length>1?p[0]+' '+p[p.length-1]:p[0];
-  return 'CONTRATO '+(ap?'APTO '+ap.id+' ':'')+'Q'+(s.quarto||'')+' - '+curto+'.'+ext;
+  return 'CONTRATO '+(aptoNum(ap)?'APTO '+aptoNum(ap)+' ':'')+'Q'+(s.quarto||'')+' - '+curto+'.'+ext;
 }
 async function gerar(ext){
   if(ext==='docx') return gerarDocx(ultimo.blocks,await lib('docx'));
   return gerarPdf(ultimo.blocks,(await lib('jspdf')).jsPDF);
 }
 async function baixar(ext){
-  const btn=$(ext); btn.disabled=true;
+  const btn=$(ext), rotulo=btn.innerHTML; btn.disabled=true; btn.classList.add('busy');
+  btn.innerHTML='<span class="ct-spin" aria-hidden="true"></span>Gerando…';
   try{
     const blob=await gerar(ext), url=URL.createObjectURL(blob), a=document.createElement('a');
     a.href=url; a.download=nomeArquivo(ext); document.body.append(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
     toast(ext==='docx'?'Word gerado.':'PDF gerado.'); feito.arquivo=true; talvezConcluir();
   }catch(e){ toast(e&&e.message==='lib'?'Sem internet para carregar o gerador. Tente de novo conectado.':'Não foi possível gerar o arquivo.'); }
-  finally{ atualizar(); }
+  finally{ btn.innerHTML=rotulo; btn.classList.remove('busy'); atualizar(); }
 }
 async function compartilhar(){
-  const btn=$('share'); btn.disabled=true;
+  const btn=$('share'), rotulo=btn.textContent; btn.disabled=true; btn.textContent='Gerando o PDF…';
   /* copia a mensagem já no toque (o navegador só deixa copiar dentro do toque): se o WhatsApp
      descartar o texto que vai junto com o arquivo, é só colar */
   const msg=$('msg').value.trim(); if(msg&&navigator.clipboard) navigator.clipboard.writeText(msg).catch(()=>{});
@@ -898,8 +997,8 @@ async function compartilhar(){
     const dados=msg?{files:[file],title:file.name,text:msg}:{files:[file],title:file.name};
     await navigator.share(navigator.canShare&&!navigator.canShare(dados)?{files:[file],title:file.name}:dados);
     toast('PDF enviado. A mensagem ficou copiada: se não apareceu no WhatsApp, é só colar.'); feito.arquivo=true; talvezConcluir(2600);
-  }catch(e){ if(!(e&&e.name==='AbortError')) toast('Não deu para abrir o compartilhamento. Use "Baixar PDF".'); }
-  finally{ atualizar(); }
+  }catch(e){ if(!(e&&e.name==='AbortError')) toast('Não deu para abrir o compartilhamento. Baixe o PDF e mande com "Copiar mensagem".'); }
+  finally{ btn.textContent=rotulo; atualizar(); }
 }
 /* ---------- ZapSign (pela função "zapsign" do Supabase, onde fica o token) ---------- */
 function blobB64(b){ return new Promise((ok,er)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=er; r.readAsDataURL(b); }); }
@@ -927,22 +1026,29 @@ function zapMsg(z,link){
    +'4. Desenhe sua assinatura na tela e confirme.\n\n'
    +'No final dá para baixar a sua via assinada. Qualquer dúvida, me chama aqui.';
 }
+let zapNovo=null;   // doc criado nesta tela: aparece logo abaixo do botão, com o "Mandar no WhatsApp" à mão
+function zapAssinado(z){ return z.status==='signed'||((z.sig||[]).length&&(z.sig||[]).every(s=>s.status==='signed')); }
 function desenharZap(){
-  const el=$('zaplista'); if(!el) return; el.innerHTML='';
-  zapTodos().slice(0,8).forEach(({ap,z})=>{
+  const el=$('zaplista'), novo=$('zapnovo'); if(!el) return; el.innerHTML=''; if(novo) novo.innerHTML='';
+  const todos=zapTodos(), esperando=todos.filter(({z})=>!zapAssinado(z)).length;
+  $('andamento').hidden=!todos.length;
+  $('andn').textContent=esperando?(esperando===1?'1 esperando assinatura':esperando+' esperando assinatura'):'todos assinados';
+  todos.slice(0,8).forEach(({ap,z})=>{ el.append(zapItem(ap,z)); if(novo&&zapNovo&&z.doc===zapNovo) novo.append(zapItem(ap,z)); });
+}
+function zapItem(ap,z){ {
     const inq=(z.sig||[]).find(s=>/subloca(t|tá)ri/i.test(s.papel))||(z.sig||[])[0]||{};
     const eu=(z.sig||[]).find(s=>/sublocador/i.test(s.papel));
-    const tudo=z.status==='signed'||((z.sig||[]).length&&(z.sig||[]).every(s=>s.status==='signed'));
+    const tudo=zapAssinado(z);
     const d=document.createElement('div'); d.className='ct-zitem';
     const quando=new Date(z.em).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
     d.innerHTML='<div class="ct-ztop"><b>'+escH(z.nome||'Contrato')+(z.sandbox?'<span class="ct-ztest">TESTE</span>':'')
-      +'<small>Apto '+escH(ap.id)+(z.quarto?' · Quarto '+escH(z.quarto):'')+' · enviado '+escH(quando)+'</small></b>'
+      +'<small>'+escH(aptoNum(ap)?'Apto '+aptoNum(ap):ap.nome)+(z.quarto?' · Quarto '+escH(z.quarto):'')+' · enviado '+escH(quando)+'</small></b>'
       +'<button type="button" class="ct-zx" aria-label="Tirar da lista">×</button></div>'
       +'<div class="ct-zsig">'+(z.sig||[]).map(s=>{ const t=ZST[s.status]||[s.status||'—','']; return '<span class="ct-zchip '+t[1]+'">'+escH((/sublocador/i.test(s.papel)?'Você':titulo((s.nome||'').split(/\s+/)[0])))+': '+escH(t[0])+'</span>'; }).join('')+'</div>'
       +'<div class="ct-zbtns"></div>';
     const bt=d.querySelector('.ct-zbtns');
     if(!tudo&&inq.url&&inq.status!=='signed'){ const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
-      const msg=zapMsg(Object.assign({apId:ap.id},z),inq.url); a.href='https://wa.me/?text='+encodeURIComponent(msg); a.textContent='Mandar no WhatsApp';
+      const msg=zapMsg(Object.assign({apId:aptoNum(ap)},z),inq.url); a.href='https://wa.me/?text='+encodeURIComponent(msg); a.textContent='Mandar no WhatsApp';
       a.onclick=()=>{ if(navigator.clipboard) navigator.clipboard.writeText(msg).catch(()=>{}); }; bt.append(a); }
     if(eu&&eu.url&&eu.status!=='signed'){ const a=document.createElement('a'); a.target='_blank'; a.rel='noopener'; a.href=eu.url; a.textContent='Assinar (você)'; bt.append(a); }
     if(z.assinado&&z.assinadoAte>Date.now()){ const a=document.createElement('a'); a.className='ok'; a.target='_blank'; a.rel='noopener'; a.href=z.assinado; a.textContent='Abrir PDF assinado'; bt.append(a); }
@@ -952,8 +1058,8 @@ function desenharZap(){
       cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(inq.url); toast('Link do inquilino copiado.'); }catch(_){ toast(inq.url); } }; bt.append(cp); }
     d.querySelector('.ct-zx').onclick=()=>{ const i=ap.zap.indexOf(z); if(i<0) return; ap.zap.splice(i,1); if(typeof save==='function') save(); desenharZap();
       toast('Tirado da lista (continua na ZapSign).',{rotulo:'Desfazer',fn:()=>{ ap.zap.splice(i,0,z); if(typeof save==='function') save(); desenharZap(); }}); };
-    el.append(d);
-  });
+    return d;
+  }
 }
 async function zapAtualizar(z,btn,avisar){
   if(btn) btn.disabled=true;
@@ -973,7 +1079,7 @@ async function zapCriar(){
   const btn=$('zapcriar'), s=ultimo.s, ap=apAtual();
   if(!ap){ toast('Escolha o apartamento e o quarto antes.'); return; }
   if(!(s.nome||'').trim()){ toast('Falta o nome do inquilino.'); return; }
-  btn.disabled=true; const txt=btn.textContent; btn.textContent='Criando na ZapSign…';
+  btn.disabled=true; const txt=btn.textContent; btn.textContent='Criando o link na ZapSign…';
   try{
     const pdf=await blobB64(await gerar('pdf'));
     const nomeDoc=nomeArquivo('pdf').replace(/\.pdf$/,'');
@@ -985,9 +1091,10 @@ async function zapCriar(){
       sig:(r.signatarios||[]).map(x=>({nome:x.nome,papel:x.papel,url:x.url,status:x.status}))};
     (ap.zap=ap.zap||[]).unshift(z); if(typeof save==='function') save(); desenharZap();
     const inq=z.sig.find(x=>/subloca(t|tá)ri/i.test(x.papel))||z.sig[0];
-    if(inq&&inq.url&&navigator.clipboard) navigator.clipboard.writeText(zapMsg(Object.assign({apId:ap.id},z),inq.url)).catch(()=>{});
-    toast('Contrato criado na ZapSign. Toque em "Mandar no WhatsApp" logo abaixo.');
-    const it=$('zaplista').firstElementChild; if(it) it.scrollIntoView({block:'nearest',behavior:'smooth'});
+    if(inq&&inq.url&&navigator.clipboard) navigator.clipboard.writeText(zapMsg(Object.assign({apId:aptoNum(ap)},z),inq.url)).catch(()=>{});
+    zapNovo=z.doc; desenharZap();
+    toast('Link criado. Toque em "Mandar no WhatsApp" logo abaixo.');
+    const it=$('zapnovo').firstElementChild; if(it) it.scrollIntoView({block:'nearest',behavior:'smooth'});
     feito.arquivo=true; talvezConcluir(4000);
   }catch(e){ toast(e&&e.message==='lib'?'Sem internet para gerar o PDF. Tente de novo conectado.':(e.message||'Não deu para criar na ZapSign.')); }
   finally{ btn.textContent=txt; btn.disabled=false; atualizar(); }
@@ -1011,9 +1118,10 @@ function restaurar(f){
   toast('Contrato de volta, como estava.'); }
 function limpar(motivo){
   if(ctl) try{ ctl.abort(); }catch(e){}
-  const f=fotografar();
+  const f=fotografar(), abrirLista=!!zapNovo; zapNovo=null;
   tocado.clear(); Object.assign(st,ST0); arquivos=[]; feito.arquivo=feito.morador=false;
   montado=false; window.Contrato.render(root);
+  if(abrirLista) $('andamento').open=true;   // o link recém-criado continua à mão, na lista de cima
   const topo=root.getBoundingClientRect().top+scrollY-80; if(topo<scrollY) scrollTo({top:Math.max(0,topo),behavior:'smooth'});
   /* as fotos dos documentos só são apagadas da memória quando já não dá mais para desfazer */
   const soltar=()=>f.arquivos.forEach(a=>{ if(a.url&&!arquivos.includes(a)) URL.revokeObjectURL(a.url); });
@@ -1025,7 +1133,7 @@ function talvezConcluir(ms){ if(feito.arquivo&&feito.morador) setTimeout(()=>lim
 function titulo(t){ return String(t||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()); }
 function msgPadrao(s){
   const ap=apAtual(), nome=titulo((s.nome||'').split(/\s+/)[0]);
-  const onde=s.quarto?'do quarto '+s.quarto+(ap?' do apto '+ap.id:''):'do seu quarto';
+  const onde=s.quarto?'do quarto '+s.quarto+(aptoNum(ap)?' do apto '+aptoNum(ap):''):'do seu quarto';
   return (nome?'Olá, '+nome+'! ':'Olá! ')+'Tudo bem? Segue o contrato '+onde+' para você assinar pelo gov.br. É gratuito e dá para fazer pelo celular:\n\n'
    +'1. Salve este PDF no seu celular.\n'
    +'2. Acesse assinador.iti.br e entre com sua conta gov.br (CPF e senha). A conta precisa ser nível prata ou ouro.\n'
@@ -1035,6 +1143,13 @@ function msgPadrao(s){
    +'6. Baixe o arquivo assinado (ícone de download) e me envie aqui por este WhatsApp.\n\n'
    +'Importante: não use "imprimir" para salvar, senão a assinatura não vai junto. Se sua conta gov.br for bronze, dá para subir para prata pelo próprio app gov.br.';
 }
+
+/* ---------- como o morador vai assinar (ZapSign ou gov.br); fica lembrado no aparelho ---------- */
+const MODO_KEY='4cantos_assmodo';
+function modoAss(){ try{ const v=localStorage.getItem(MODO_KEY); if(v==='zap'||v==='gov') return v; }catch(_){} return 'zap'; }
+function setModoAss(v){ try{ localStorage.setItem(MODO_KEY,v); }catch(_){}
+  $('assmodo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  $('bzap').hidden=v!=='zap'; $('bgov').hidden=v!=='gov'; }
 
 /* ---------- montagem ---------- */
 function ligar(){
@@ -1060,8 +1175,13 @@ function ligar(){
     try{ localStorage.setItem(AI_KEY,JSON.stringify({key:k})); }catch(e){} $('key').value=''; $('cfgbox').hidden=true; mostraCfg(); toast('Chave salva neste aparelho.'); };
   $('keydel').onclick=()=>{ try{ localStorage.removeItem(AI_KEY); }catch(e){} mostraCfg(); toast('Chave apagada deste aparelho.'); };
   $('docx').onclick=()=>baixar('docx'); $('pdf').onclick=()=>baixar('pdf');
-  $('share').hidden=!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]}));
+  let podeEnviar=false; try{ podeEnviar=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]})); }catch(_){}
+  $('share').hidden=!podeEnviar;
   $('share').onclick=compartilhar;
+  /* sem "enviar" (computador): copiar a mensagem vira a ação principal e o texto explica o caminho */
+  if(!podeEnviar){ $('msgcopiar').classList.add('pri'); $('govhint').textContent='O morador assina de graça pelo gov.br, no celular. Baixe o PDF (acima) e mande no WhatsApp junto com esta mensagem de passo a passo (dá para editar):'; }
+  $('assmodo').querySelectorAll('button').forEach(b=>b.onclick=()=>setModoAss(b.dataset.v));
+  setModoAss(modoAss());
   $('copiar').onclick=async()=>{ const t=textoPlano(ultimo.blocks);
     try{ await navigator.clipboard.writeText(t); toast('Texto copiado.'); }catch(_){ const r=document.createRange(); r.selectNodeContents($('sheet')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Texto selecionado. Copie pelo menu.'); } };
   $('registrar').onclick=registrar;
@@ -1070,7 +1190,7 @@ function ligar(){
   $('cauDev').addEventListener('input',()=>atualizar());
   $('lancar').addEventListener('change',()=>atualizar());
   $('limpar').onclick=()=>limpar(); $('limpar2').onclick=()=>limpar();
-  $('msg').addEventListener('input',()=>tocado.add('msg'));
+  $('msg').addEventListener('input',()=>{ tocado.add('msg'); $('msgpadrao').hidden=false; });
   $('msgpadrao').onclick=()=>{ tocado.delete('msg'); atualizar(); toast('Mensagem voltou ao texto padrão.'); };
   $('msgcopiar').onclick=async()=>{ const t=$('msg').value;
     try{ await navigator.clipboard.writeText(t); toast('Mensagem copiada. Cole no WhatsApp junto com o PDF.'); }
@@ -1083,6 +1203,7 @@ window.Contrato={
       el.innerHTML=html(); montado=true; ligar();
       desenharVenc(); desenharMeses(); mostraCfg();
     }
+    const cab=document.querySelector('header'); if(cab) el.style.setProperty('--ct-topo',(cab.offsetHeight+12)+'px');
     desenharAps(); desenharQuartos(); desenharValores(); sincronizar(); atualizar(); desenharZap(); zapRefrescar();
     lib('jspdf').catch(()=>{}); lib('docx').catch(()=>{}); // pré-carrega para o botão responder rápido
   }
