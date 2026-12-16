@@ -52,6 +52,23 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 | `render.yaml` | Configuração do site estático no Render |
 | `manifest.json`, `icon-*.png` | Ícone e comportamento de app no celular |
 
+## Anos (virada de 2026 para 2027)
+
+O painel abre no ano e no mês de hoje; a lista no cabeçalho troca o ano (2026 continua consultável;
+em dezembro já aparece o ano seguinte). Apartamentos, quartos e categorias de despesa são um cadastro
+só, que vale para todos os anos; os valores ficam por ano em cada quarto/despesa:
+
+- 2026 em `meses` (`{JAN..DEZ}`), como sempre foi;
+- 2027 em diante em `anos` (`{"2027": {JAN..DEZ}}`);
+- `ini` / `ate`: primeiro / último ano em que o item aparece. Excluir em 2027 algo que tem lançamentos
+  em 2026 só encerra (some de 2027 em diante); o histórico fica;
+- morador por período (`hist[].m`): mês contado desde jan/2026 (12 = jan/2027).
+
+Um aparelho com a versão antiga aberta continua lendo e gravando só 2026 e não apaga `anos` (ele altera
+o documento no lugar). Só perde 2027 se restaurar um backup antigo nele ou excluir um quarto/despesa por ele:
+recarregue a página para pegar a versão nova. A view `quatrocantos.lancamentos` com todos os anos está em
+`supabase/migrations/20261216_quatrocantos_lancamentos_por_ano.sql` (aplicar depois do esquema próprio).
+
 ## Aba Contrato
 
 Gera o contrato de sublocação de quarto a partir das fotos/PDFs dos documentos do morador.
@@ -59,8 +76,8 @@ A leitura automática usa a API do Claude: na própria aba, toque em *Configurar
 automática* e cole uma chave da Anthropic. A chave fica só no aparelho (localStorage), não
 vai para o Supabase. Sem chave, os dados são digitados à mão. O endereço de cada apto vem de
 uma tabela no `contrato.js` (Nastas = nº 585, Marieta = nº 522); apto novo pede o endereço uma
-vez e grava no painel. *Registrar morador no quarto* põe o nome no quarto e lança o aluguel
-previsto nos meses vazios até dezembro.
+vez e grava no painel. *Registrar morador no quarto* põe o nome no quarto a partir do mês de referência e lança o aluguel
+previsto nos meses vazios até dezembro daquele ano (2026, 2027…).
 
 ## Dados
 
