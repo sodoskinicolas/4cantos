@@ -9,7 +9,8 @@ function instalar() {
   PropertiesService.getScriptProperties().deleteAllProperties();
   var n = lerPix();                                            /* se algo estiver errado, falha aqui, na sua frente */
   ScriptApp.newTrigger('lerPix').timeBased().everyMinutes(5).create();
-  console.log('Pronto! ' + n + ' aviso(s) enviado(s) ao 4Cantos. Daqui em diante ele confere sozinho a cada 5 minutos.');
+  console.log('Pronto! ' + n + ' aviso(s) enviado(s) ao 4Cantos. Daqui em diante ele confere sozinho a cada 5 minutos.' +
+    (FALTAM ? ' Ainda faltam ' + FALTAM + ' e-mails: ele lê ' + LOTE + ' por vez.' : ''));
 }
 
 var CHAVE = '__CHAVE__';
@@ -17,6 +18,8 @@ var URL_4C = '__URL__';
 var PUB_4C = '__PUB__';
 var XP = 'no_reply@xpi.com.br';
 var COPEL = 'fatura.digital@faturamento.copel.com';
+var LOTE = 40;                                                 /* o Gmail deixa ler 100 e-mails inteiros por minuto */
+var FALTAM = 0;
 
 /* o Google chama com um evento (e); instalar() chama sem */
 function lerPix(e) {
@@ -28,6 +31,8 @@ function lerPix(e) {
     var vistos = JSON.parse(pr.getProperty('vistos') || '[]');
     var ids = listar('{from:' + XP + ' from:' + COPEL + '} after:' + Math.floor(desde / 1000))
       .filter(function (id) { return vistos.indexOf(id) < 0; });
+    FALTAM = Math.max(0, ids.length - LOTE);
+    ids = ids.slice(0, LOTE);                                  /* do mais antigo para o mais novo; o resto fica para a próxima volta */
     var itens = [], ultimo = desde, estranhos = 0;
     ids.forEach(function (id) {
       var m = Gmail.Users.Messages.get('me', id, { format: 'full' }), it = lerMensagem(m);

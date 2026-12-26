@@ -350,7 +350,7 @@ const erroJ=t=>{const e=document.getElementById('pxE');if(e)e.textContent=t;};
 async function comecar(){
  erroJ('Preparando…');
  try{
-  const v='?v=1',[a,b]=await Promise.all(['leitor/Codigo.gs','leitor/appsscript.json'].map(async u=>{const r=await fetch(u+v);if(!r.ok)throw new Error(u);return r.text();}));
+  const v='?v=2',[a,b]=await Promise.all(['leitor/Codigo.gs','leitor/appsscript.json'].map(async u=>{const r=await fetch(u+v);if(!r.ok)throw new Error(u);return r.text();}));
   const nova=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nova)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const {error}=await SB.from('leitor').upsert({user_id:USER.id,chave_hash:hash,criado_em:new Date().toISOString(),lido_em:null});

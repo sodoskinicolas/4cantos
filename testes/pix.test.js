@@ -124,6 +124,18 @@ teste('leitor: se a XP mudar o texto do aviso, o Google avisa por e-mail em vez 
  const M=leitor([msg(1,'Pix recebido','Chegou dinheiro novo de Fulano')]);M.c.instalar();assert.equal(M.c.ScriptApp.t.length,1);assert.match(M.log.join(' '),/1 aviso/);});
 teste('leitor: chave errada para a instalação sem criar o relógio',()=>{const L=leitor([msg(1,'Pix recebido',REC('A B','10,00'))],()=>[200,{ok:false,mensagem:'Chave do leitor inválida.'}]);assert.throws(()=>L.c.instalar(),/Chave do leitor/);assert.equal(L.c.ScriptApp.t.length,0);});
 teste('leitor: instalar duas vezes deixa um relógio só, de 5 em 5 minutos',()=>{const L=leitor([]);L.c.instalar();L.c.instalar();assert.deepEqual(L.c.ScriptApp.t.map(t=>t.m),[5]);});
+teste('leitor: mês cheio não estoura o limite do Gmail (6.000 por minuto, 60 por e-mail) e nenhum aviso se perde',()=>{
+ const N=230,ms=[];for(let i=0;i<N;i++){const m=msg(i,i%50===7?'Sua fatura fechou':'Pix recebido',REC('Pessoa '+i,'10,00'));m.internalDate=String(Date.now()-(N-i)*3*3600000);ms.push(m);}
+ const L=leitor(ms);let gasto=0;const M=L.c.Gmail.Users.Messages,le=M.get;
+ M.get=(u,i,o)=>{gasto+=60;if(gasto>6000)throw new Error('Quota exceeded');return le(u,i,o);};
+ M.list=(u,o)=>{gasto+=5;const d=Number(o.q.match(/after:(\d+)/)[1])*1000;return {messages:ms.filter(m=>Number(m.internalDate)>=d).reverse().map(m=>({id:m.id}))};};
+ L.c.inicioDoMes=()=>0;                                            /* o Gmail devolve do mais novo para o mais antigo */
+ L.c.instalar();assert.equal(L.c.ScriptApp.t.length,1);assert.match(L.log.join(' '),/faltam 190/);
+ assert(gasto*2<=6000,'duas voltas no mesmo minuto cabem no limite: '+gasto);
+ let v=0;while(v<8){gasto=0;v++;L.c.lerPix({triggerUid:'1'});}
+ const ids=L.env.flatMap(e=>e.corpo.p_itens.map(x=>x.id));assert.equal(ids.length,N-5);assert.equal(new Set(ids).size,N-5);
+ assert.equal(ids[0],'msg00000');});
+teste('leitor: instalação pequena diz só Pronto, sem falar em faltar',()=>{const L=leitor([msg(1,'Pix recebido',REC('A B','10,00'))]);L.c.instalar();assert.match(L.log.join(' '),/Pronto! 1 aviso/);assert.doesNotMatch(L.log.join(' '),/faltam/);});
 teste('leitor: a permissão pedida ao Google é só de leitura do Gmail',()=>{const m=JSON.parse(ler('leitor/appsscript.json'));assert.deepEqual(m.oauthScopes.filter(s=>/gmail|mail\.google/.test(s)),['https://www.googleapis.com/auth/gmail.readonly']);});
 
 console.log('\n'+n+' testes, '+ruim+' falha(s)');process.exit(ruim?1:0);
