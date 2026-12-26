@@ -1,0 +1,148 @@
+/* node testes/tela.test.js — a página de verdade num Chrome sem janela, com uma nuvem falsa na memória (nada sai do computador).
+   PARTE=1 (comportamento) ou PARTE=2 (medidas da tela) roda só metade, para rodar as duas ao mesmo tempo.
+   Relógio parado em 26/12/2026. FOTOS=pasta grava as imagens das telas. Nomes inventados. */
+const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),{spawn}=require('child_process'),assert=require('assert'),crypto=require('crypto');
+const raiz=process.env.RAIZ||path.join(__dirname,'..'),FOTOS=process.env.FOTOS;
+const acharChrome=()=>{const c=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'];
+ const d=path.join(os.homedir(),'Library/Caches/ms-playwright');
+ if(fs.existsSync(d))fs.readdirSync(d).filter(x=>/^chromium_headless_shell-/.test(x)).forEach(x=>fs.readdirSync(path.join(d,x)).forEach(y=>c.splice(1,0,path.join(d,x,y,'chrome-headless-shell'),path.join(d,x,y,'headless_shell'))));
+ return c.find(x=>x&&fs.existsSync(x));};
+
+/* ---------- nuvem falsa: mesmas chamadas que o app faz ao Supabase ---------- */
+const NUVEM=`(()=>{const D=window.__db={painel:[],leitor:[],pix:[],falha:null,canais:{},grav:0};
+const U={id:'u1',email:'dono@exemplo.com'},copia=o=>JSON.parse(JSON.stringify(o));
+function q(t){const f=[];let op='sel',val,ord,um=false,ret=false,lim=1e9;
+ const b={select(){if(op!=='sel')ret=true;return b;},update(v){op='upd';val=v;return b;},upsert(v){op='ups';val=v;return b;},delete(){op='del';return b;},
+  eq(k,v){f.push(r=>r[k]===v);return b;},in(k,L){f.push(r=>L.includes(r[k]));return b;},gte(k,v){f.push(r=>Date.parse(r[k])>=Date.parse(v));return b;},lt(k,v){f.push(r=>Date.parse(r[k])<Date.parse(v));return b;},
+  or(s){if(s!=='status.eq.baixado,and(status.eq.fora,auto.is.false)')throw new Error('or: '+s);f.push(r=>r.status==='baixado'||(r.status==='fora'&&r.auto===false));return b;},
+  order(k,o){ord=[k,o&&o.ascending===false?-1:1];return b;},limit(n){lim=n;return b;},maybeSingle(){um=true;return b;},
+  then(ok,er){return new Promise(r=>setTimeout(r,5)).then(()=>{
+   if(D.falha&&D.falha(t,op))return {data:null,error:{message:'Failed to fetch'}};
+   let L=D[t].filter(r=>f.every(x=>x(r)));
+   if(op==='upd'){L.forEach(r=>Object.assign(r,copia(val)));D.grav++;}
+   if(op==='del')D[t]=D[t].filter(r=>!L.includes(r));
+   if(op==='ups'){const r=D[t].find(x=>x.user_id===val.user_id);if(r)Object.assign(r,copia(val));else D[t].push(copia(val));return {data:null,error:null};}
+   if(ord)L=L.slice().sort((a,b)=>(Date.parse(a[ord[0]])-Date.parse(b[ord[0]]))*ord[1]);
+   L=copia(L.slice(0,lim));return {data:um?(L[0]||null):(op==='sel'||ret?L:null),error:null};}).then(ok,er);}};return b;}
+window.supabase={createClient:()=>({from:q,auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',{user:U}),0);},getSession:async()=>({data:{session:{user:U}}}),signOut:async()=>{}},
+ channel(n){const c={on(e,o,cb){c.cb=cb;return c;},subscribe(){D.canais[n]=c;return c;}};return c;},removeChannel(){}})};
+window.__pix=(tipo,nome,valor,quando,x)=>{const id=(D.seq=(D.seq||0)+1);D.pix.push(Object.assign({id,user_id:'u1',msg_id:'m000000'+id,tipo,nome,valor,quando,ref:null,status:'novo',destinos:[],auto:true,atualizado_em:new Date().toISOString()},x||{}));return id;};
+window.__toca=()=>{const c=D.canais['pix-u1'];if(c)c.cb({});};
+})();`;
+const RELOGIO=`(()=>{const R=Date,d=R.parse(window.__agora||'2026-12-26T12:00:00-03:00')-R.now();class F extends R{constructor(...a){a.length?super(...a):super(R.now()+d);}static now(){return R.now()+d;}}window.Date=F;
+ window.confirm=()=>true;window.alert=t=>{(window.__alertas=window.__alertas||[]).push(t);};window.prompt=()=>'';})();`;
+const c=(v,pago,pg)=>({v,pago:!!pago,pg:pg||0}),quarto=(quarto,inquilino,dez,nov)=>({quarto,inquilino,meses:{NOV:nov||c(dez.v,true),DEZ:dez},anos:{2027:{JAN:c(dez.v)}}}),custo=(nome,dez)=>({nome,meses:{NOV:c(dez.v,true),DEZ:dez},anos:{2027:{JAN:c(dez.v)}}});
+const PAINEL=()=>({aps:[
+ {id:'a',nome:'63 - Edifício Norte',quartos:[quarto('Quarto 01','CESAR',c(890)),quarto('Quarto 02','TIÃO',c(850)),quarto('Quarto 03','MARCOS FRANCO',c(1300)),quarto('Quarto 04','JULIO LARA',c(850))],custos:[custo('Aluguel',c(1700)),custo('Internet',c(100)),custo('Luz',c(420))]},
+ {id:'b',nome:'64 - Edifício Sul com nome comprido',quartos:[quarto('Quarto 01','ENZO',c(650)),quarto('Quarto 02','PAULO ROBERTO ALBUQUERQUE CAVALCANTI',c(700))],custos:[custo('Aluguel',c(1650)),custo('Luz',c(300))]}],viab:[]});
+
+(async()=>{
+ const fora=[];
+ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=path.join(raiz,u==='/'?'index.html':decodeURIComponent(u));
+  if(u==='/supabase.js'){r.setHeader('content-type','text/javascript');return r.end(NUVEM);}
+  if(u==='/pix.js'&&srv.semPix){r.statusCode=404;return r.end();}
+  if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end();}
+  r.setHeader('content-type',{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'}[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));});
+ await new Promise(r=>srv.listen(0,'127.0.0.1',r));const URL0='http://127.0.0.1:'+srv.address().port+'/';
+ const perfil=fs.mkdtempSync(path.join(os.tmpdir(),'4cantos-')),chrome=spawn(acharChrome(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+perfil,'--no-first-run','--disable-gpu','--hide-scrollbars','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','about:blank'],{stdio:['ignore','ignore','pipe']});
+ let ws;const fim=cod=>{try{ws.close();}catch(e){}chrome.kill();srv.close();setTimeout(()=>{fs.rmSync(perfil,{recursive:true,force:true,maxRetries:5});process.exit(cod);},400);};
+ try{
+ const wsUrl=await new Promise((ok,er)=>{let s='';chrome.stderr.on('data',d=>{s+=d;const m=s.match(/ws:\/\/\S+/);if(m)ok(m[0]);});setTimeout(()=>er(new Error('navegador não abriu: '+s.slice(-300))),20000);});
+ const lista=await (await fetch('http://'+wsUrl.split('/')[2]+'/json')).json();ws=new WebSocket(lista.find(x=>x.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+ let n=0;const esp={},erros=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){esp[d.id](d);delete esp[d.id];}
+  else if(d.method==='Runtime.exceptionThrown')erros.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);
+  else if(d.method==='Network.requestWillBeSent'&&!/^(http:\/\/127\.0\.0\.1|data:|about:|blob:)/.test(d.params.request.url))fora.push(d.params.request.url);};
+ const cdp=(method,params)=>new Promise((ok,er)=>{const id=++n;esp[id]=d=>d.error?er(new Error(method+': '+d.error.message)):ok(d.result);ws.send(JSON.stringify({id,method,params:params||{}}));});
+ const js=async e=>{const r=await cdp('Runtime.evaluate',{expression:`(async()=>{${/;|\breturn\b/.test(e)?e:'return ('+e+')'}})()`,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||'erro na página');return r.result.value;};
+ const dorme=ms=>new Promise(r=>setTimeout(r,ms));
+ const ate=async(e,oque)=>{for(let i=0;i<240;i++){if(await js(e))return;await dorme(25);}throw new Error('não aconteceu: '+(oque||e));};
+ for(const m of ['Page','Runtime','Network'])await cdp(m+'.enable');
+ const semente=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:RELOGIO});
+ const tamanho=(w,h)=>cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:w<700});
+ let agora=null;
+ const abre=async(prep,o)=>{o=o||{};await cdp('Page.navigate',{url:'about:blank'});
+  if(agora)await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:agora});
+  /* a semente entra quando o supabase.js falso termina de carregar (antes do app conectar) */
+  agora=(await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.protocol==='http:'){${o.guarda?'':'localStorage.clear();'}document.addEventListener('DOMContentLoaded',()=>{const D=window.__db;D.painel.push({user_id:'u1',dados:${JSON.stringify(o.painel||PAINEL())},atualizado_em:'2026-12-20T10:00:00.000Z'});(${prep||'()=>{}'})(D);});}`})).identifier;
+  await cdp('Page.navigate',{url:URL0+'?'+Math.random()});await ate("typeof ONLINE!=='undefined'&&ONLINE===true&&document.readyState==='complete'",'conectar');await dorme(250);
+  await js("VIEW='lanc';render()");};
+ const ligado="D.leitor.push({user_id:'u1',criado_em:'2026-12-20T10:00:00Z',lido_em:'2026-12-26T14:58:00Z'});";
+ const foto=async nome=>{if(!FOTOS)return;await dorme(700);const h=await js('document.documentElement.scrollHeight');const r=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:await js('innerWidth'),height:Math.min(h,1700),scale:1}});fs.writeFileSync(path.join(FOTOS,nome+'.png'),Buffer.from(r.data,'base64'));};
+ const celula=(t,ai,i,m,ano)=>js(`JSON.parse(JSON.stringify(cel(DATA[${ai}].${t}[${i}],'${m||'DEZ'}',${ano||2026})))`);
+ const naNuvem=(t,ai,i)=>js(`__db.painel[0].dados.aps[${ai}].${t}[${i}].meses.DEZ`);
+ const pix=id=>js(`__db.pix.find(p=>p.id===${id})`);
+ const clica=async(txt,dentro)=>{const ok=await js(`const b=[...document.querySelectorAll('${dentro||'.pxc'} button')].find(x=>x.offsetParent&&!x.disabled&&x.textContent.trim().startsWith(${JSON.stringify(txt)}));if(b)b.click();return !!b;`);assert(ok,'botão não achado: '+txt);};
+ const escolhe=(i,v,qual)=>js(`const s=document.querySelectorAll('.pxl')[${i}].querySelectorAll('select')[${qual||0}];s.value=${JSON.stringify(v)};if(s.value!==${JSON.stringify(v)})throw new Error('opção não existe');s.dispatchEvent(new Event('change'));return 1;`);
+ let feitos=0,ruins=0,parte='1';const teste=async(nome,f)=>{if(process.env.PARTE&&process.env.PARTE!==parte)return;feitos++;erros.length=0;try{await f();assert.deepEqual(erros,[],'erro na página');console.log('ok   '+nome);}catch(e){ruins++;console.log('FALHA '+nome+'\n      '+String(e.message).split('\n').slice(0,14).join('\n      '));}};
+ await tamanho(390,844);
+
+ await teste('sem leitor instalado: só o botão de ligar; nada muda no painel',async()=>{await abre();await ate("document.querySelector('#v-lanc .pxligar')");
+  assert.equal(await js("document.querySelectorAll('.pxc').length"),0);await foto('1-ligar');});
+ await teste('instalar: o código sai com a chave, a nuvem guarda só o resumo dela e nada fica no aparelho',async()=>{
+  await js("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t;}},configurable:true});document.querySelector('.pxligar').click();return 1;");await foto('2-janela');
+  await clica('Começar','.ovl');await ate("document.querySelector('.ovl .pxp')");await foto('3-passos');
+  await clica('Copiar o código','.ovl');await dorme(50);const cod=await js('window.__clip'),k=(cod.match(/var CHAVE = '([0-9a-f]{64})'/)||[])[1];assert(k,'código sem chave');assert(!/__(CHAVE|URL|PUB)__/.test(cod));
+  assert.equal(await js('__db.leitor[0].chave_hash'),crypto.createHash('sha256').update(k).digest('hex'));
+  await clica('Copiar a permissão','.ovl');await dorme(50);assert.equal(JSON.parse(await js('window.__clip')).oauthScopes.length,3);
+  assert.equal(await js(`JSON.stringify(localStorage).includes('${k}')||JSON.stringify(__db).includes('${k}')`),false,'a chave ficou guardada');
+  await clica('Terminei','.ovl');await ate("document.querySelector('.pxc')");assert.match(await js("document.querySelector('.pxc').innerText"),/esperando o leitor/);
+  assert.equal(await js("document.body.innerHTML.includes('"+k+"')"),false);});
+
+ let id;
+ await teste('Pix chega com o app aberto: baixa sozinho, mostra na linha e grava na nuvem',async()=>{await abre(`D=>{${ligado}}`);await ate("document.querySelector('.pxc')");await js('OPEN[0]=true;render()');
+  id=await js("const i=__pix('recebido','Cesar Eduardo Guimaraes',890,'2026-12-26T13:00:00Z');__toca();return i;");
+  await ate("cel(DATA[0].quartos[0],'DEZ',2026).pago",'baixa');await ate('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.pago','gravar');
+  assert.equal((await pix(id)).status,'baixado');assert.match(await js("document.querySelector('#v-lanc .rows').innerText"),/Quarto 01 · Pix\s26\/12/);
+  assert.equal((await celula('quartos',0,1)).pago,false,'mexeu em outro quarto');});
+ await teste('tirou a baixa pela etiqueta: o Pix volta para conferir e o app não refaz sozinho',async()=>{
+  await js("cyclePg('q',0,0)");await ate(`__db.pix.find(p=>p.id===${id}).status==='conferir'`);assert.equal((await celula('quartos',0,0)).pago,false);
+  await js('Pix.atualizar()');await dorme(300);assert.equal((await celula('quartos',0,0)).pago,false);assert.equal((await pix(id)).destinos.length,0);});
+ await teste('nome desconhecido: vem sem escolha feita, a pessoa escolhe, e no mês seguinte baixa sozinho',async()=>{await abre(`D=>{${ligado}__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');__pix('recebido','Loja Qualquer',2686.17,'2026-12-06T13:00:00Z');}`);
+  await ate("document.querySelectorAll('.pxl').length===1");assert.equal(await js("document.querySelector('.pxb .ok').disabled"),true);await foto('4-conferir');
+  await escolhe(0,'a|q|1');await clica('Dar baixa');await ate("cel(DATA[0].quartos[1],'DEZ',2026).pago");
+  await js("__pix('recebido','SEBASTIÃO ANTONIO VIDAL',850,'2027-01-05T13:00:00Z');__toca();return 1;");await ate("cel(DATA[0].quartos[1],'JAN',2027).pago",'aprender');});
+ await teste('Pix de dois meses: baixa um, o resto continua na lista e vai para o outro mês',async()=>{await abre(`D=>{${ligado}__pix('recebido','Julio Lara',1700,'2026-12-05T13:00:00Z');}`);
+  await ate("document.querySelectorAll('.pxl').length===1");await clica('Dar baixa');await ate("/R\\$ 850,00/.test(document.querySelector('.pxl .pxt').innerText)");
+  await escolhe(0,'a|q|3');await escolhe(0,'2027-JAN',1);await clica('Dar baixa');await ate("cel(DATA[0].quartos[3],'JAN',2027).pago");
+  const p=(await js('__db.pix[0]'));assert.equal(p.status,'baixado');assert.deepEqual(p.destinos.map(d=>[d.mes,d.valor]),[['2026-DEZ',850],['2027-JAN',850]]);
+  await js("Pix.abrir(true)");await clica('Desfazer');await ate("!cel(DATA[0].quartos[3],'JAN',2027).pago&&!cel(DATA[0].quartos[3],'DEZ',2026).pago",'desfazer os dois');});
+ await teste('já baixado à mão: só liga, sem mudar valor nem somar',async()=>{const P=PAINEL();P.aps[0].quartos[0].meses.DEZ=c(890,true);await abre(`D=>{${ligado}__pix('recebido','Cesar Eduardo Guimaraes',890,'2026-12-04T13:00:00Z');}`,{painel:P});
+  await ate("__db.pix[0].status==='baixado'");assert.deepEqual(await celula('quartos',0,0),c(890,true));});
+ await teste('sem internet na hora da baixa: diz que não gravou e o painel não muda',async()=>{await abre(`D=>{${ligado}__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
+  await escolhe(0,'a|q|1');await js("__db.falha=(t,op)=>t==='pix'&&op==='upd';return 1;");await clica('Dar baixa');await ate("/Não gravou/.test(document.querySelector('.pxc').innerText)");
+  assert.equal((await celula('quartos',0,1)).pago,false);assert.equal(await js("document.querySelector('.pxe select').value"),'a|q|1','perdeu a escolha');
+  await js('__db.falha=null;return 1;');await clica('Dar baixa');await ate("cel(DATA[0].quartos[1],'DEZ',2026).pago");assert.equal(await js("/Não gravou/.test(document.querySelector('.pxc').innerText)"),false);});
+ await teste('outro aparelho já resolveu o mesmo Pix: não baixa em dobro e avisa',async()=>{await abre(`D=>{${ligado}__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
+  await escolhe(0,'a|q|1');await js("Object.assign(__db.pix[0],{status:'fora',auto:false,atualizado_em:'2026-12-26T15:00:01.000Z'});return 1;");await clica('Dar baixa');await ate("/mudou em outro aparelho/.test(document.querySelector('.pxc').innerText)");assert.equal((await celula('quartos',0,1)).pago,false);});
+ await teste('toque duplo em Dar baixa: uma baixa só',async()=>{await abre(`D=>{${ligado}__pix('enviado','COPEL DISTRIBUICAO S A',310.55,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
+  await escolhe(0,'b|c|1');await js("const b=document.querySelector('.pxb .ok');b.click();b.click();return 1;");await ate("cel(DATA[1].custos[1],'DEZ',2026).pago");await dorme(300);assert.deepEqual(await celula('custos',1,1),c(310.55,true));assert.equal((await js('__db.pix[0]')).destinos.length,1);});
+ await teste('versão velha gravada por outro aparelho: a baixa volta sozinha',async()=>{await abre(`D=>{${ligado}__pix('recebido','Cesar Eduardo Guimaraes',890,'2026-12-04T13:00:00Z');}`);await ate('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.pago');await dorme(200);
+  await js(`applyRemote(${JSON.stringify(PAINEL())});return Pix.atualizar().then(()=>1);`);assert.equal((await celula('quartos',0,0)).pago,true);});
+ await teste('não é dos apartamentos: some da lista e o próximo do mesmo nome não incomoda',async()=>{await abre(`D=>{${ligado}__pix('enviado','TELEFONICA BRASIL S A',121.37,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
+  await clica('Não é dos apartamentos');await ate("__db.pix[0].status==='fora'");await js("__pix('enviado','TELEFONICA BRASIL S A',58.10,'2026-12-08T13:00:00Z');__toca();return 1;");await ate("__db.pix[1].status==='fora'");
+  await js('Pix.abrir(true);Pix.outros();return 1;');await clica('Dar baixa');await ate("__db.pix.some(p=>p.status==='conferir')");});
+ await teste('desfazer pela lista de pendências do Fluxo também solta o Pix',async()=>{await abre(`D=>{${ligado}}`);await js("baixaPend('q',0,0,'DEZ',2026);__pix('recebido','Cesar Eduardo Guimaraes',890,'2026-12-04T13:00:00Z');__toca();return 1;");await ate("__db.pix[0].status==='baixado'");
+  await js("desfazPend(pendKey('q',0,0,'DEZ',2026));return 1;");await ate("__db.pix[0].status==='conferir'");assert.equal((await celula('quartos',0,0)).pago,false);});
+ await teste('nome com código dentro não executa nada na tela',async()=>{await abre(`D=>{${ligado}__pix('recebido','Cesar "><img src=x onerror=window.__xss=1>',850,'2026-12-04T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");await dorme(200);assert.equal(await js('window.__xss||0'),0);assert.equal(await js("document.querySelectorAll('.pxc img').length"),0);});
+ await teste('leitor parado há mais de um dia: avisa',async()=>{await abre("D=>{D.leitor.push({user_id:'u1',criado_em:'2026-12-01T10:00:00Z',lido_em:'2026-12-24T10:00:00Z'});}");await ate("document.querySelector('.pxav')");assert.match(await js("document.querySelector('.pxav').innerText"),/parado desde 24\/12/);});
+ await teste('banco ainda sem as tabelas do Pix: o cartão não aparece e a baixa à mão funciona e grava',async()=>{await abre("D=>{D.falha=t=>t!=='painel';}");await dorme(300);
+  assert.equal(await js("document.querySelectorAll('.pxc,.pxligar,.pxav').length"),0);await js("cyclePg('q',0,0)");await ate('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.pago');});
+ await teste('sem o arquivo do Pix o painel continua funcionando',async()=>{srv.semPix=true;try{await abre();await js("cyclePg('q',0,0)");assert.equal((await celula('quartos',0,0)).pago,true);}finally{srv.semPix=false;}});
+
+ parte='2';
+ const cheio=`D=>{${ligado}[['recebido','Maria Aparecida dos Santos Albuquerque de Oliveira Neta',1500.75,'05'],['recebido','Sebastiao Antonio Vidal',850,'06'],['enviado','COPEL DISTRIBUICAO S A',407.35,'09'],['enviado','TELEFONICA BRASIL S A',121.37,'16'],['recebido','Cesar Eduardo Guimaraes',890,'04'],['recebido','Paulo Roberto Albuquerque Cavalcanti',700,'07'],['recebido','Enzo Bruno Antunes',650,'10'],['recebido','Marcos Henrique Franco',1500,'15'],['recebido','Loja Qualquer Ltda',2686.17,'20']].forEach(x=>__pix(x[0],x[1],x[2],'2026-12-'+x[3]+'T13:00:00Z'));}`;
+ for(const [w,h] of [[375,667],[390,844],[768,1024],[1440,900]])await teste('nada cortado nem vazando em '+w+' de largura, com a lista cheia',async()=>{await tamanho(w,h);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js('Pix.mais();Pix.outros();OPEN[0]=true;render();return 1;');await foto('5-cheio-'+w);
+  const m=await js(`const V=innerWidth,r=[];if(document.documentElement.scrollWidth>V)r.push('a página rola de lado: '+document.documentElement.scrollWidth);
+   document.querySelectorAll('.pxc *').forEach(e=>{if(e.closest('svg')||e.tagName==='OPTION'||e.tagName==='OPTGROUP')return;const b=e.getBoundingClientRect();if(!b.width)return;const cx=document.querySelector('.pxc').getBoundingClientRect();if(b.right>cx.right+.5||b.left<cx.left-.5)r.push('vaza: '+e.className+' '+e.textContent.slice(0,30));
+    if(e.tagName==='BUTTON'&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1))r.push('botão cortado: '+e.textContent.trim());});
+   document.querySelectorAll('.pxe select,.pxb button').forEach(e=>{const b=e.getBoundingClientRect();if(e.tagName==='BUTTON'&&b.height>50)r.push('botão em duas linhas: '+e.textContent);if(b.height<44)r.push('alvo pequeno '+b.height+': '+e.textContent.slice(0,20));});
+   document.querySelectorAll('.pxe select').forEach(e=>{if(parseFloat(getComputedStyle(e).fontSize)<16)r.push('fonte do campo menor que 16');});return r;`);
+  assert.deepEqual(m,[]);
+  const tx=await js("document.querySelector('.pxc').textContent");assert.match(tx,/valor diferente do aluguel \(R\$\s1\.300,00\)/);assert.equal(String(tx.match(/.{0,12}(nbsp|undefined|NaN|\bnull\b|\[object).{0,12}/g)),'null');
+  await js("Pix.janela()");assert.equal(await js("document.querySelector('.ovl .box').getBoundingClientRect().right<=innerWidth"),true);await js('ovl(null)');});
+ await teste('resumo mostra quantos faltam e leva direto à lista',async()=>{await tamanho(390,844);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js("VIEW='resumo';render()");await foto('6-resumo');assert.match(await js("document.querySelector('#v-resumo .pxligar').innerText"),/Pix para conferir/);await js("document.querySelector('#v-resumo .pxligar').click()");assert.equal(await js('VIEW'),'lanc');});
+ parte=process.env.PARTE||'1';
+ await teste('nada foi enviado para fora do computador',async()=>assert.deepEqual([...new Set(fora)].filter(u=>!/^chrome|^devtools/.test(u)),[]));
+ console.log('\n'+feitos+' testes de tela, '+ruins+' falha(s)');fim(ruins?1:0);
+ }catch(e){console.log('ERRO '+e.stack);fim(1);}
+})();

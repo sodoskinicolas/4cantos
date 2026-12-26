@@ -12,6 +12,8 @@ no esquema próprio `quatrocantos`, o único exposto na Data API. O SQL está em
 
 - `quatrocantos.painel`: uma linha por usuário com todo o painel em `jsonb`; RLS deixa cada
   usuário logado ler e gravar só a própria linha; o site público (anon) não lê nada.
+- `quatrocantos.pix` e `quatrocantos.leitor`: avisos de Pix lidos do e-mail e o resumo (sha-256) da chave do leitor.
+  O anon só alcança a função `pix_receber(chave, itens)`, que não grava nada sem a chave certa; nenhuma tabela é dele.
 - `quatrocantos.lancamentos` (view): abre o painel em linhas (apartamento, quarto/custo,
   morador, mês, valor, pago, valor baixado) para consultas em SQL.
 
@@ -48,7 +50,10 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 |---|---|
 | `index.html` | O painel inteiro: interface, cálculos e sincronização |
 | `contrato.js` | Aba **Contrato**: lê os documentos do morador, preenche o contrato padrão de sublocação e gera Word/PDF |
-| `supabase/migrations/` | Esquema `quatrocantos`: tabela `painel`, view `lancamentos`, RLS e realtime |
+| `pix.js` | Cartão **Pix por e-mail** da aba Lançar: decide onde cada Pix dá baixa |
+| `leitor/` | Leitor do Gmail (Google Apps Script) que manda os avisos de Pix para o banco |
+| `testes/` | `node testes/pix.test.js` (regras e leitura dos e-mails) e `node testes/tela.test.js` (a página num Chrome sem janela, com nuvem falsa) |
+| `supabase/migrations/` | Esquema `quatrocantos`: tabelas `painel`, `pix` e `leitor`, view `lancamentos`, RLS e realtime |
 | `render.yaml` | Configuração do site estático no Render |
 | `manifest.json`, `icon-*.png` | Ícone e comportamento de app no celular |
 
@@ -68,6 +73,25 @@ Um aparelho com a versão antiga aberta continua lendo e gravando só 2026 e nã
 o documento no lugar). Só perde 2027 se restaurar um backup antigo nele ou excluir um quarto/despesa por ele:
 recarregue a página para pegar a versão nova. A view `quatrocantos.lancamentos` com todos os anos está em
 `supabase/migrations/20261216_quatrocantos_lancamentos_por_ano.sql` (aplicar depois do esquema próprio).
+
+## Baixa pelos e-mails de Pix
+
+Um script no Gmail do dono (`leitor/Codigo.gs`, a cada 5 minutos, só leitura) lê os avisos de Pix da XP e as
+faturas da Copel e manda nome, valor e data para `quatrocantos.pix`. Quem dá a baixa é o painel, quando está aberto
+ou é aberto (o painel continua com um só escritor):
+
+- **baixa sozinho** quando há um só destino possível: nome do morador + valor do aluguel, com o mês anterior em dia;
+  conta de luz pela fatura da Copel (número do apartamento + valor exato); despesa que já foi escolhida antes para aquele nome;
+- **já estava baixado à mão** com o mesmo valor: só liga o Pix à linha, sem mudar nada;
+- **para conferir** quando há dúvida (valor diferente, dois quartos possíveis, nome desconhecido com valor de aluguel).
+  A escolha feita uma vez vale para os próximos Pix do mesmo nome, enquanto o morador do quarto for o mesmo;
+- **outros Pix**: sem relação com os apartamentos; ficam recolhidos.
+
+Tirar a baixa pela etiqueta devolve o Pix à lista de conferir. Pagamento por boleto não gera aviso da XP: continua à mão.
+Aviso da XP só vale se o Gmail confirmou o remetente (DMARC), para um e-mail falso não dar baixa em aluguel.
+
+Para instalar: aba Lançar → *Dar baixa pelos e-mails de Pix*, no computador. O 4Cantos gera uma chave no próprio navegador,
+põe no código a copiar e guarda no banco só o resumo dela. *Instalar de novo* cancela a chave anterior.
 
 ## Aba Contrato
 
