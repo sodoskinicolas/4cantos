@@ -61,6 +61,25 @@ teste('palpite fraco (só o valor ou só o tipo de conta) não vem escolhido, me
 teste('internet aprendida para um apartamento: baixa',()=>{const v=px('enviado','ZAAZ PROVEDOR',99.9,'2026-11-25',{status:'baixado',auto:false,destinos:[lig('b','c','Internet',1,'2026-NOV')]});
  const d=decide(px('enviado','ZAAZ PROVEDOR',99.9),[v]);assert.deepEqual([d.acao,d.it],['baixar','b/Internet']);});
 teste('mesmo nome já usado em duas despesas: confere',()=>{const v=k=>px('enviado','ZAAZ PROVEDOR',99.9,'2026-11-25',{status:'baixado',auto:false,destinos:[lig(k,'c','Internet',k==='a'?2:1,'2026-NOV')]});assert.equal(decide(px('enviado','ZAAZ PROVEDOR',99.9),[v('a'),v('b')]).acao,'conferir');});
+/* a mesma empresa (Copel, Telefonica) cobra dos apartamentos e de outros endereços do dono */
+const nao=(tipo,nome,valor,quando)=>px(tipo,nome,valor,quando||'2026-11-08',{status:'fora',auto:false,atualizado_em:'2026-11-09T13:00:09+00:00'});
+const sim=(nome,valor,ap,i,x)=>px('enviado',nome,valor,'2026-11-08',{status:'baixado',auto:false,destinos:[lig(ap,'c','Internet',i,'2026-NOV')],atualizado_em:'2026-11-09T13:00:01+00:00',...x});
+teste('Copel já descartada: a fatura que diz o apartamento vale mais que o descarte',()=>{const f=px('fatura','COPEL',433.18,'2026-12-10',{ref:'63'});
+ const d=decide(px('enviado','COPEL DISTRIBUICAO S A',433.18),[nao('enviado','COPEL DISTRIBUICAO S A',270.4),f]);assert.deepEqual([d.acao,d.it],['baixar','a/Luz']);});
+teste('Copel já descartada e sem fatura: continua fora',()=>assert.equal(decide(px('enviado','COPEL DISTRIBUICAO S A',310),[nao('enviado','COPEL DISTRIBUICAO S A',270.4)]).acao,'fora'));
+teste('Telefonica paga dois apartamentos e outros endereços: o valor repetido diz qual é',()=>{const N='TELEFONICA BRASIL S A',M=()=>[sim(N,125.9,'a',2),sim(N,112.3,'b',1),nao('enviado',N,55)];
+ assert.deepEqual((d=>[d.acao,d.it])(decide(px('enviado',N,125.9),M())),['baixar','a/Internet']);
+ assert.deepEqual((d=>[d.acao,d.it])(decide(px('enviado',N,112.3),M())),['baixar','b/Internet']);
+ assert.equal(decide(px('enviado',N,55),M()).acao,'fora');
+ assert.deepEqual((d=>[d.acao,d.n,d.sug])(decide(px('enviado',N,130),M())),['conferir',2,null]);});
+teste('nome usado num apartamento e descartado em outro Pix: valor novo não cai sozinho no apartamento',()=>{const N='TELEFONICA BRASIL S A';
+ for(const quando of ['2026-11-09T13:00:01+00:00','2026-11-09T13:00:30+00:00']){const d=decide(px('enviado',N,88),[nao('enviado',N,55),sim(N,125.9,'a',2,{atualizado_em:quando})]);assert.deepEqual([d.acao,d.it],['conferir',undefined]);}});
+teste('mesmo valor já usado e já descartado: confere',()=>{const N='ZAAZ PROVEDOR';assert.equal(decide(px('enviado',N,99.9),[sim(N,99.9,'b',1),nao('enviado',N,99.9)]).acao,'conferir');});
+teste('contas do nome já pagas no mês: o que sobra é de outro endereço e não incomoda',()=>{const N='TELEFONICA BRASIL S A',D=base();D[0].custos[2].meses.DEZ=cel(100,true);
+ assert.equal(decide(px('enviado',N,88),[nao('enviado',N,55),sim(N,125.9,'a',2)],D).acao,'fora');});
+teste('morador que paga por outro nome: descartar um Pix avulso dele não esconde o próximo aluguel',()=>{const v=px('recebido','Sebastiao Antonio Vidal',850,'2026-11-05',{status:'baixado',auto:false,destinos:[lig('a','q','Quarto 02',1,'2026-NOV','TIÃO')],atualizado_em:'2026-11-06T13:00:00+00:00'});
+ const d=decide(px('recebido','Sebastiao Antonio Vidal',850),[v,nao('recebido','Sebastiao Antonio Vidal',50)]);assert.deepEqual([d.acao,d.sug],['conferir','a/Quarto 02']);
+ assert.equal(decide(px('recebido','Sebastiao Antonio Vidal',50),[v,nao('recebido','Sebastiao Antonio Vidal',50)]).acao,'fora');});
 teste('recebido nunca cai em despesa, nem enviado em aluguel',()=>{assert.equal(decide(px('enviado','Marcos Henrique Franco',1300)).acao,'fora');assert.equal(decide(px('recebido','COPEL DISTRIBUICAO S A',420)).acao,'fora');});
 
 const dep=(t,k,c,v)=>js(app(base()).Pix._t.depoisDe({t,k},c,v));

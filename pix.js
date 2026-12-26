@@ -53,13 +53,18 @@ function tomado(it,r,menos){const k=chaveMes(r);
  return LINHAS.some(p=>p.id!==menos&&p.status==='baixado'&&p.destinos.some(d=>d.mes===k&&mesmo(d,it)));}
 
 /* ---------- o que o app já aprendeu deste nome ---------- */
-function memoria(p,r){const n=chaveNome(p.nome);let ult=null;const D=[];
+function memoria(p,r){const n=chaveNome(p.nome),v=cent(p.valor);let ult=null,descartou=false,descartouValor=false;const D=[],U=[];
  LINHAS.forEach(x=>{if(x.id===p.id||x.tipo!==p.tipo||chaveNome(x.nome)!==n)return;
   if(x.status==='baixado'||(x.status==='fora'&&!x.auto)){if(!ult||x.atualizado_em>ult.atualizado_em)ult=x;}
+  if(x.status==='fora'&&!x.auto){descartou=true;if(cent(x.valor)===v)descartouValor=true;}
   if(x.status==='baixado')x.destinos.forEach(d=>{const it=acha(d);
    /* quarto que mudou de morador não vale mais para quem pagava antes */
-   if(it&&!(it.t==='q'&&quem(it,r)!==d.quem)&&!D.some(y=>mesmo(y,it)))D.push(it);});});
- return {fora:!!ult&&ult.status==='fora',destinos:D};}
+   if(!it||(it.t==='q'&&quem(it,r)!==d.quem))return;
+   if(!D.some(y=>mesmo(y,it)))D.push(it);
+   const u=U.find(y=>mesmo(y.it,it)),pg={it,quando:x.quando,v:x.destinos.length===1?cent(x.valor):0};
+   if(!u)U.push(pg);else if(x.quando>u.quando)Object.assign(u,pg);});});
+ /* iguais: linhas cujo último Pix deste nome teve este mesmo valor */
+ return {fora:!!ult&&ult.status==='fora',destinos:D,descartou,descartouValor,iguais:U.filter(u=>u.v===v).map(u=>u.it)};}
 
 /* contas conhecidas pelo nome de quem recebe */
 const CONTAS=[[/\b(copel|energia|enel|cpfl|light)\b/,/luz|energia/],[/\b(zaaz|telefonica|vivo|claro|tim|oi|fibra|telecom|internet)\b/,/internet/],
@@ -69,14 +74,23 @@ const semAcento=s=>palavras(s).join(' ');
 /* conta de consumo: o valor pago é o valor do mês. Nas outras, pagar menos é pagamento parcial. */
 const consumo=it=>/luz|energia|agua|gas|internet/.test(semAcento(it.k));
 
+/* luz: a fatura da Copel que chegou por e-mail diz de que apartamento é aquele valor */
+function pelaFatura(p,R){if(p.tipo!=='enviado'||!/\bcopel\b/.test(chaveNome(p.nome)))return null;
+ const v=cent(p.valor),ate=Date.parse(p.quando),lim=ate-75*864e5;
+ const n=[...new Set(LINHAS.filter(x=>x.tipo==='fatura'&&cent(x.valor)===v&&Date.parse(x.quando)>=lim&&Date.parse(x.quando)<=ate).map(x=>x.ref))];
+ if(n.length!==1)return null;
+ const L=itens('c',R).filter(it=>(String(it.apNome).match(/\d+/)||[])[0]===n[0]&&/luz|energia/.test(semAcento(it.k)));
+ return L.length===1?L[0]:null;}
+
 /* ---------- a decisão ---------- */
 function decidir(p){
  const r=mesDe(p.quando),R={ano:r.ano,mes:r.mes},v=cent(p.valor),mem=memoria(p,R);
  /* sug (já vem escolhido na tela) só com indício forte: nome, fatura ou escolha anterior */
  const duvida=(motivo,sug,lista,mes)=>({acao:'conferir',motivo,sug:sug||null,mes:chaveMes(mes||R),lista:lista||(sug?[sug]:[])});
- if(mem.fora){
+ const daFatura=pelaFatura(p,R);
+ if(mem.fora&&!daFatura&&!(p.tipo==='enviado'&&mem.destinos.length)){
   /* a pessoa disse que este nome não é dos apartamentos, mas nome e valor batem com um aluguel: pergunta em vez de esconder */
-  const L=p.tipo==='recebido'?itens('q',R).filter(it=>quem(it,R)&&bateNome(quem(it,R),p.nome)&&cent(esperado(it,R))===v):[];
+  const L=p.tipo==='recebido'?itens('q',R).filter(it=>quem(it,R)&&(bateNome(quem(it,R),p.nome)||mem.destinos.some(d=>mesmo(d,it)))&&cent(esperado(it,R))===v):[];
   return L.length?duvida('nome e valor batem com um aluguel',L.length===1?L[0]:null,L):{acao:'fora'};
  }
  /* um destino só: falta conferir o mês */
@@ -101,18 +115,18 @@ function decidir(p){
   return {acao:'fora'};
  }
  if(p.tipo==='enviado'){
-  const C=itens('c',R);let alvo=null;
-  /* luz: a fatura da Copel que chegou por e-mail diz de que apartamento é aquele valor */
-  if(tipoConta(p.nome)&&/\bcopel\b/.test(chaveNome(p.nome))){
-   const lim=Date.parse(p.quando)-75*864e5;
-   const f=LINHAS.filter(x=>x.tipo==='fatura'&&cent(x.valor)===v&&Date.parse(x.quando)>=lim&&Date.parse(x.quando)<=Date.parse(p.quando));
-   const n=[...new Set(f.map(x=>x.ref))];
-   if(n.length===1){const L=C.filter(it=>(String(it.apNome).match(/\d+/)||[])[0]===n[0]&&/luz|energia/.test(semAcento(it.k)));if(L.length===1)alvo=L[0];}
-  }
+  const C=itens('c',R);let alvo=daFatura;
   if(!alvo&&mem.destinos.length){
-   const L=mem.destinos,ig=L.filter(it=>cent(esperado(it,R))===v);
-   if(L.length===1)alvo=L[0];else if(ig.length===1)alvo=ig[0];
-   else return duvida('você já usou este nome em '+L.length+' despesas',null,L);
+   const L=mem.destinos,ig=L.filter(it=>cent(esperado(it,R))===v),iguais=mem.iguais;
+   if(!mem.descartou&&L.length===1)alvo=L[0];
+   else if(mem.descartouValor){if(!iguais.length)return {acao:'fora'};}
+   else if(iguais.length===1)alvo=iguais[0];
+   else if(!iguais.length&&ig.length===1)alvo=ig[0];
+   if(!alvo&&!mem.descartou)return duvida('você já usou este nome em '+L.length+' despesas',null,L);
+   if(!alvo){
+    /* a mesma empresa cobra de outros endereços: só pergunta enquanto faltar pagar alguma conta dela no mês */
+    const falta=L.filter(it=>aberto(cel(it.o,R.mes,R.ano)));
+    return falta.length?duvida('este nome também paga contas de fora dos apartamentos',null,falta):{acao:'fora'};}
   }
   if(alvo){const e=esperado(alvo,R),d=fechar(alvo);
    /* a despesa muda de um mês para o outro, mas um valor muito fora do normal pede conferência */
@@ -234,11 +248,12 @@ function itemDe(alvo){const [ap,t,i]=String(alvo).split('|'),a=DATA.find(x=>x.id
 function escolher(id,campo,v){(ESCOLHA[id]=ESCOLHA[id]||{})[campo]=v;renderKeep();}
 function confirmar(id){return agir(id,async p=>{const e=escolhaDe(p),it=itemDe(e.alvo);if(!it)return true;
  const ok=await baixar(p,it,e.mes,false,soLiga(p,it,lerMes(e.mes)));if(ok)delete ESCOLHA[id];return ok;});}
-/* vale para todos os Pix deste nome que estão na lista, e para os próximos. Se parte já foi baixada, só encerra este. */
+/* vale para todos os Pix deste nome que estão na lista, e para os próximos (menos a luz que a fatura diz de que apartamento é).
+   Se parte já foi baixada, só encerra este. */
 function ignorar(id){return agir(id,async p=>{
  if(p.destinos.length)return mudar(p,{status:'baixado',auto:false});
  let ok=true;const n=chaveNome(p.nome);
- for(const x of LINHAS.filter(x=>x.status==='conferir'&&!x.destinos.length&&x.tipo===p.tipo&&chaveNome(x.nome)===n))
+ for(const x of LINHAS.filter(x=>x.status==='conferir'&&!x.destinos.length&&x.tipo===p.tipo&&chaveNome(x.nome)===n&&(x===p||!pelaFatura(x,mesDe(x.quando)))))
   ok=await mudar(x,{status:'fora',auto:false})&&ok;
  return ok;});}
 function trazer(id){ABERTO=VERMAIS=true;return agir(id,p=>mudar(p,{status:'conferir',auto:false}));}

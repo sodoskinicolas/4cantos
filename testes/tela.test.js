@@ -1,5 +1,5 @@
 /* node testes/tela.test.js — a página de verdade num Chrome sem janela, com uma nuvem falsa na memória (nada sai do computador).
-   PARTE=1 (comportamento) ou PARTE=2 (medidas da tela) roda só metade, para rodar as duas ao mesmo tempo.
+   PARTE=1 (comportamento) ou PARTE=2 (medidas da tela) roda só metade; FATIA=0/3, 1/3 e 2/3 dividem cada uma, para rodar ao mesmo tempo (teste marcado 'segue' continua a página do anterior).
    Relógio parado em 26/12/2026. FOTOS=pasta grava as imagens das telas. Nomes inventados. */
 const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),{spawn}=require('child_process'),assert=require('assert'),crypto=require('crypto');
 const raiz=process.env.RAIZ||path.join(__dirname,'..'),FOTOS=process.env.FOTOS;
@@ -73,7 +73,8 @@ const PAINEL=()=>({aps:[
  const pix=id=>js(`__db.pix.find(p=>p.id===${id})`);
  const clica=async(txt,dentro)=>{const ok=await js(`const b=[...document.querySelectorAll('${dentro||'.pxc'} button')].find(x=>x.offsetParent&&!x.disabled&&x.textContent.trim().startsWith(${JSON.stringify(txt)}));if(b)b.click();return !!b;`);assert(ok,'botão não achado: '+txt);};
  const escolhe=(i,v,qual)=>js(`const s=document.querySelectorAll('.pxl')[${i}].querySelectorAll('select')[${qual||0}];s.value=${JSON.stringify(v)};if(s.value!==${JSON.stringify(v)})throw new Error('opção não existe');s.dispatchEvent(new Event('change'));return 1;`);
- let feitos=0,ruins=0,parte='1';const teste=async(nome,f)=>{if(process.env.PARTE&&process.env.PARTE!==parte)return;feitos++;erros.length=0;try{await f();assert.deepEqual(erros,[],'erro na página');console.log('ok   '+nome);}catch(e){ruins++;console.log('FALHA '+nome+'\n      '+String(e.message).split('\n').slice(0,14).join('\n      '));}};
+ let feitos=0,ruins=0,parte='1';let vez=0;const [fatia,fatias]=(process.env.FATIA||'0/1').split('/').map(Number);
+ const teste=async(nome,f,segue)=>{if(process.env.PARTE&&process.env.PARTE!==parte)return;if(!segue)vez++;if(vez%fatias!==fatia%fatias&&segue!=='todas')return;feitos++;erros.length=0;try{await f();assert.deepEqual(erros,[],'erro na página');console.log('ok   '+nome);}catch(e){ruins++;console.log('FALHA '+nome+'\n      '+String(e.message).split('\n').slice(0,14).join('\n      '));}};
  await tamanho(390,844);
 
  await teste('sem leitor instalado: só o botão de ligar; nada muda no painel',async()=>{await abre();await ate("document.querySelector('#v-lanc .pxligar')");
@@ -86,7 +87,7 @@ const PAINEL=()=>({aps:[
   await clica('Copiar a permissão','.ovl');await dorme(50);assert.equal(JSON.parse(await js('window.__clip')).oauthScopes.length,3);
   assert.equal(await js(`JSON.stringify(localStorage).includes('${k}')||JSON.stringify(__db).includes('${k}')`),false,'a chave ficou guardada');
   await clica('Terminei','.ovl');await ate("document.querySelector('.pxc')");assert.match(await js("document.querySelector('.pxc').innerText"),/esperando o leitor/);
-  assert.equal(await js("document.body.innerHTML.includes('"+k+"')"),false);});
+  assert.equal(await js("document.body.innerHTML.includes('"+k+"')"),false);},'segue');
 
  let id;
  await teste('Pix chega com o app aberto: baixa sozinho, mostra na linha e grava na nuvem',async()=>{await abre(`D=>{${ligado}}`);await ate("document.querySelector('.pxc')");await js('OPEN[0]=true;render()');
@@ -96,7 +97,7 @@ const PAINEL=()=>({aps:[
   assert.equal((await celula('quartos',0,1)).pago,false,'mexeu em outro quarto');});
  await teste('tirou a baixa pela etiqueta: o Pix volta para conferir e o app não refaz sozinho',async()=>{
   await js("cyclePg('q',0,0)");await ate(`__db.pix.find(p=>p.id===${id}).status==='conferir'`);assert.equal((await celula('quartos',0,0)).pago,false);
-  await js('Pix.atualizar()');await dorme(300);assert.equal((await celula('quartos',0,0)).pago,false);assert.equal((await pix(id)).destinos.length,0);});
+  await js('Pix.atualizar()');await dorme(300);assert.equal((await celula('quartos',0,0)).pago,false);assert.equal((await pix(id)).destinos.length,0);},'segue');
  await teste('nome desconhecido: vem sem escolha feita, a pessoa escolhe, e no mês seguinte baixa sozinho',async()=>{await abre(`D=>{${ligado}__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');__pix('recebido','Loja Qualquer',2686.17,'2026-12-06T13:00:00Z');}`);
   await ate("document.querySelectorAll('.pxl').length===1");assert.equal(await js("document.querySelector('.pxb .ok').disabled"),true);await foto('4-conferir');
   await escolhe(0,'a|q|1');await clica('Dar baixa');await ate("cel(DATA[0].quartos[1],'DEZ',2026).pago");
@@ -121,6 +122,9 @@ const PAINEL=()=>({aps:[
  await teste('não é dos apartamentos: some da lista e o próximo do mesmo nome não incomoda',async()=>{await abre(`D=>{${ligado}__pix('enviado','TELEFONICA BRASIL S A',121.37,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
   await clica('Não é dos apartamentos');await ate("__db.pix[0].status==='fora'");await js("__pix('enviado','TELEFONICA BRASIL S A',58.10,'2026-12-08T13:00:00Z');__toca();return 1;");await ate("__db.pix[1].status==='fora'");
   await js('Pix.abrir(true);Pix.outros();return 1;');await clica('Dar baixa');await ate("__db.pix.some(p=>p.status==='conferir')");});
+ await teste('não é dos apartamentos: a Copel com fatura de um apartamento fica na lista',async()=>{await abre(`D=>{${ligado}__pix('fatura','COPEL',0.85,'2026-12-10T13:00:00Z');D.pix[0].ref='63';__pix('enviado','COPEL DISTRIBUICAO S A',0.85,'2026-12-12T13:00:00Z');__pix('enviado','COPEL DISTRIBUICAO S A',310.55,'2026-12-13T13:00:00Z');__pix('enviado','COPEL DISTRIBUICAO S A',270.4,'2026-12-14T13:00:00Z');}`);
+  await ate("document.querySelectorAll('.pxl').length===3");await js("[...document.querySelectorAll('.pxl')].find(e=>/270,40/.test(e.innerText)).querySelectorAll('.pxb button')[1].click();return 1;");
+  await ate("__db.pix[3].status==='fora'&&__db.pix[2].status==='fora'");await dorme(200);assert.equal(await js("__db.pix[1].status"),'conferir');});
  await teste('desfazer pela lista de pendências do Fluxo também solta o Pix',async()=>{await abre(`D=>{${ligado}}`);await js("baixaPend('q',0,0,'DEZ',2026);__pix('recebido','Cesar Eduardo Guimaraes',890,'2026-12-04T13:00:00Z');__toca();return 1;");await ate("__db.pix[0].status==='baixado'");
   await js("desfazPend(pendKey('q',0,0,'DEZ',2026));return 1;");await ate("__db.pix[0].status==='conferir'");assert.equal((await celula('quartos',0,0)).pago,false);});
  await teste('nome com código dentro não executa nada na tela',async()=>{await abre(`D=>{${ligado}__pix('recebido','Cesar "><img src=x onerror=window.__xss=1>',850,'2026-12-04T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");await dorme(200);assert.equal(await js('window.__xss||0'),0);assert.equal(await js("document.querySelectorAll('.pxc img').length"),0);});
@@ -142,7 +146,7 @@ const PAINEL=()=>({aps:[
   await js("Pix.janela()");assert.equal(await js("document.querySelector('.ovl .box').getBoundingClientRect().right<=innerWidth"),true);await js('ovl(null)');});
  await teste('resumo mostra quantos faltam e leva direto à lista',async()=>{await tamanho(390,844);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js("VIEW='resumo';render()");await foto('6-resumo');assert.match(await js("document.querySelector('#v-resumo .pxligar').innerText"),/Pix para conferir/);await js("document.querySelector('#v-resumo .pxligar').click()");assert.equal(await js('VIEW'),'lanc');});
  parte=process.env.PARTE||'1';
- await teste('nada foi enviado para fora do computador',async()=>assert.deepEqual([...new Set(fora)].filter(u=>!/^chrome|^devtools/.test(u)),[]));
+ await teste('nada foi enviado para fora do computador',async()=>assert.deepEqual([...new Set(fora)].filter(u=>!/^chrome|^devtools/.test(u)),[]),'todas');
  console.log('\n'+feitos+' testes de tela, '+ruins+' falha(s)');fim(ruins?1:0);
  }catch(e){console.log('ERRO '+e.stack);fim(1);}
 })();
