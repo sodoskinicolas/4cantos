@@ -86,6 +86,8 @@ ou é aberto (o painel continua com um só escritor):
 - **para conferir** quando há dúvida (valor diferente, dois quartos possíveis, nome desconhecido com valor de aluguel).
   A escolha feita uma vez vale para os próximos Pix do mesmo nome, enquanto o morador do quarto for o mesmo;
 - **outros Pix**: sem relação com os apartamentos; ficam recolhidos.
+  Empresa que cobra também de outros endereços (já descartada alguma vez): a fatura da Copel ou o valor repetido dizem
+  de qual apartamento é; valor novo pergunta, só enquanto faltar pagar conta daquele nome no mês.
 
 Tirar a baixa pela etiqueta devolve o Pix à lista de conferir. Pagamento por boleto não gera aviso da XP: continua à mão.
 Aviso da XP só vale se o Gmail confirmou o remetente (DMARC), para um e-mail falso não dar baixa em aluguel.
