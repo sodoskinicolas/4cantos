@@ -76,7 +76,7 @@ recarregue a página para pegar a versão nova. A view `quatrocantos.lancamentos
 
 ## Baixa pelos e-mails de Pix
 
-Um script no Gmail do dono (`leitor/Codigo.gs`, a cada 5 minutos, só leitura) lê os avisos de Pix da XP e as
+Um script no Gmail do dono (`leitor/Codigo.gs`, a cada 5 minutos, até 40 e-mails por vez, só leitura) lê os avisos de Pix da XP e as
 faturas da Copel e manda nome, valor e data para `quatrocantos.pix`. Quem dá a baixa é o painel, quando está aberto
 ou é aberto (o painel continua com um só escritor):
 
