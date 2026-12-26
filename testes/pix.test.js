@@ -45,6 +45,17 @@ teste('"não é dos apartamentos" num Pix avulso não esconde o aluguel da mesma
 teste('o que o app mesmo pôs de fora não vira regra',()=>{const v=px('recebido','Marcos Henrique Franco',20,'2026-12-01',{status:'fora',auto:true});assert.equal(decide(px('recebido','Marcos Henrique Franco',1300),[v]).acao,'baixar');});
 teste('mês zerado usa o valor dos últimos meses',()=>{const d=decide(px('recebido','Rogerio Lima',850));assert.deepEqual([d.acao,d.it],['baixar','c/Quarto 03']);});
 teste('já marcado à mão com o mesmo valor: só liga',()=>{const D=base();D[1].quartos[0].meses.DEZ=cel(890,true);assert.equal(decide(px('recebido','Cesar Eduardo Guimaraes',890),[],D).acao,'ja');});
+/* apartamento excluído de dezembro em diante (fim = último mês em que vale; 10 = novembro de 2026) */
+const fechado=(nov)=>{const D=base();D[1].fim=10;D[1].ate=2026;if(nov)nov(D[1]);return D;};
+teste('apartamento excluído: o Pix de quem morava lá não dá baixa em mês escondido',()=>{const d=decide(px('recebido','Cesar Eduardo Guimaraes',890),[],fechado());assert.equal(d.acao,'fora');});
+teste('apartamento excluído: nem pelo nome aprendido',()=>{const v=px('recebido','Loja do Cesar',890,'2026-11-05',{status:'baixado',auto:false,destinos:[lig('b','q','Quarto 01',0,'2026-NOV','CESAR')]});
+ const d=decide(px('recebido','Loja do Cesar',890),[v],fechado());assert.notEqual(d.acao,'baixar');});
+teste('apartamento excluído com novembro em aberto: o atrasado vai para conferir em novembro',()=>{const d=decide(px('recebido','Cesar Eduardo Guimaraes',890),[],fechado(a=>a.quartos[0].meses.NOV=cel(890)));assert.deepEqual([d.acao,d.sug,d.mes],['conferir','b/Quarto 01','2026-NOV']);});
+teste('apartamento excluído: a última luz (fatura dele) vai para conferir em novembro',()=>{const f=px('fatura','COPEL',287.4,'2026-12-10',{ref:'92'});
+ const d=decide(px('enviado','COPEL DISTRIBUICAO S A',287.4),[f],fechado(a=>a.custos[2].meses.NOV=cel(300)));assert.deepEqual([d.acao,d.sug,d.mes],['conferir','b/Luz','2026-NOV']);});
+teste('empresa que pagava dois apartamentos: com um excluído, valor diferente não cai sozinho no outro',()=>{
+ const v=[['a',2,100],['b',1,130]].map(([ap,i,vl])=>px('enviado','TELEFONICA BRASIL S A',vl,'2026-11-10',{status:'baixado',auto:false,destinos:[lig(ap,'c','Internet',i,'2026-NOV')]}));
+ assert.equal(decide(px('enviado','TELEFONICA BRASIL S A',130),v,fechado()).acao,'conferir');assert.deepEqual([decide(px('enviado','TELEFONICA BRASIL S A',100),v,fechado())].map(d=>[d.acao,d.it])[0],['baixar','a/Internet']);});
 teste('segundo Pix no mês já baixado: confere e sugere o mês seguinte',()=>{const D=base();D[1].quartos[0].meses.DEZ=cel(890,true);
  const v=px('recebido','Cesar Eduardo Guimaraes',890,'2026-12-04',{status:'baixado',destinos:[lig('b','q','Quarto 01',0,'2026-DEZ','CESAR')]});
  const d=decide(px('recebido','Cesar Eduardo Guimaraes',890,'2026-12-30'),[v],D);assert.deepEqual([d.acao,d.sug,d.mes],['conferir','b/Quarto 01','2027-JAN']);});

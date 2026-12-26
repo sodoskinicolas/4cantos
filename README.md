@@ -65,14 +65,18 @@ só, que vale para todos os anos; os valores ficam por ano em cada quarto/despes
 
 - 2026 em `meses` (`{JAN..DEZ}`), como sempre foi;
 - 2027 em diante em `anos` (`{"2027": {JAN..DEZ}}`);
-- `ini` / `ate`: primeiro / último ano em que o item aparece. Excluir em 2027 algo que tem lançamentos
-  em 2026 só encerra (some de 2027 em diante); o histórico fica;
+- `ini` / `ate`: primeiro / último ano em que o item aparece;
+- `fim`: último mês em que o item aparece, contado desde jan/2026 (10 = nov/2026). Excluir um apartamento,
+  quarto ou despesa vale do mês escolhido em diante: os meses anteriores continuam em todas as abas, e os
+  valores de depois ficam guardados sem contar. Para desfazer num apartamento: abra um mês em que ele ainda
+  aparece, ✎ editar, *trazer de volta*. Só o que não tem nenhum lançamento antes daquele mês é apagado de vez;
 - morador por período (`hist[].m`): mês contado desde jan/2026 (12 = jan/2027).
 
 Um aparelho com a versão antiga aberta continua lendo e gravando só 2026 e não apaga `anos` (ele altera
 o documento no lugar). Só perde 2027 se restaurar um backup antigo nele ou excluir um quarto/despesa por ele:
 recarregue a página para pegar a versão nova. A view `quatrocantos.lancamentos` com todos os anos está em
 `supabase/migrations/20261216_quatrocantos_lancamentos_por_ano.sql` (aplicar depois do esquema próprio).
+A `20261226b_quatrocantos_excluir_do_mes_em_diante.sql` faz a view respeitar o `fim`.
 
 ## Baixa pelos e-mails de Pix
 

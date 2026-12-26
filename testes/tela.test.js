@@ -133,6 +133,47 @@ const PAINEL=()=>({aps:[
   assert.equal(await js("document.querySelectorAll('.pxc,.pxligar,.pxav').length"),0);await js("cyclePg('q',0,0)");await ate('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.pago');});
  await teste('sem o arquivo do Pix o painel continua funcionando',async()=>{srv.semPix=true;try{await abre();await js("cyclePg('q',0,0)");assert.equal((await celula('quartos',0,0)).pago,true);}finally{srv.semPix=false;}});
 
+ /* ---------- excluir só do mês escolhido em diante (o histórico fica para análise) ---------- */
+ const PERG="window.confirm=t=>{(window.__perg=window.__perg||[]).push(t);return window.__resp!==false;};return 1;";
+ const total=(m,ano)=>js(`const t=totStats('${m}',${ano||2026});return [t.rec,t.recPg,t.cus,t.cusPg];`);
+ const cards=(m,v)=>js(`VIEW='${v||'lanc'}';MES='${m}';render();return [...document.querySelectorAll('#v-${v||'lanc'} .card[data-ai] .n')].map(e=>e.textContent.trim());`);
+ const N='63 - Edifício Norte',S='64 - Edifício Sul com nome comprido';
+ const cortes=()=>js(`const r=[];if(document.documentElement.scrollWidth>innerWidth)r.push('rola de lado');document.querySelectorAll('#v-lanc .card[data-ai="1"] .info .t,#v-lanc .card[data-ai="1"] .info .d,#v-lanc .card[data-ai="1"] button').forEach(e=>{if(e.scrollWidth>e.clientWidth+1)r.push('cortado: '+e.textContent);if(e.classList.contains('addbt')&&e.getBoundingClientRect().height>46)r.push('duas linhas: '+e.textContent);});return r;`);
+ const exclui=async(m,ai)=>{await js(`VIEW='lanc';MES='${m}';OPEN={${ai}:true};EDIT={${ai}:true};render();return 1;`);await clica('excluir apartamento','#v-lanc');};
+ await teste('excluir apartamento em dezembro: novembro fica igual, dezembro em diante some',async()=>{await abre();await js(PERG);
+  const nov=await total('NOV'),dre=await js("dreOf(apsNo(2026),'NOV').lucro");assert.deepEqual(nov,[5240,5240,4170,4170]);
+  await exclui('DEZ',1);assert.match(await js('__perg[0]'),/Dezembro de 2026 em diante/);assert.match(await js('__perg[0]'),/Tudo até Novembro de 2026 continua/);
+  assert.deepEqual(await cards('DEZ'),[N]);assert.deepEqual(await cards('NOV'),[N,S]);assert.deepEqual(await cards('NOV','resumo'),[N,S]);assert.deepEqual(await cards('DEZ','resumo'),[N]);
+  assert.deepEqual(await total('NOV'),nov);assert.equal(await js("dreOf(apsNo(2026),'NOV').lucro"),dre);
+  assert.deepEqual(await total('DEZ'),[3890,0,2220,0]);assert.deepEqual(await total('JAN',2027),[3890,0,2220,0]);
+  await ate("(__db.painel[0].dados.aps[1]||{}).fim===10",'gravar na nuvem');assert.equal(await js('__db.painel[0].dados.aps[1].quartos[0].meses.NOV.v'),650);});
+ await teste('depois de excluir: a DRE do ano soma os meses dele e o Fluxo não cobra dezembro',async()=>{
+  await js("VIEW='dre';MES='DEZ';DRESEL='TODOS';render();return 1;");const tx=(await js("document.querySelector('#v-dre table').innerText")).replace(/\u00a0/g,' ');
+  assert.match(tx,/Receita bruta \(aluguéis\)\s+R\$ 3\.890\s+R\$ 9\.130/);
+  await js("[...document.querySelectorAll('#v-dre .seg button')].find(b=>b.textContent.startsWith('64')).click();return 1;");
+  assert.match((await js("document.querySelector('#v-dre table').innerText")).replace(/\u00a0/g,' '),/Receita bruta \(aluguéis\)\s+R\$ 0\s+R\$ 1\.350/);await foto('7-dre-excluido');
+  await js("VIEW='fluxo';render();return 1;");assert.equal(await js("/Edifício Sul/.test(document.querySelector('#v-fluxo').innerText)"),false);assert.match(await js("document.querySelector('#v-fluxo .tnum').innerText"),/NOV\s+5\.240\s+4\.170/);},'segue');
+ await teste('trazer de volta: dezembro reaparece com os valores que tinha',async()=>{
+  await js("VIEW='lanc';MES='NOV';OPEN={1:true};EDIT={1:true};render();return 1;");await foto('8-editar-excluido');assert.deepEqual(await cortes(),[]);await clica('trazer de volta','#v-lanc');
+  assert.deepEqual(await cards('DEZ'),[N,S]);assert.deepEqual(await total('DEZ'),[5240,0,4170,0]);await ate("!('fim' in __db.painel[0].dados.aps[1])&&!('ate' in __db.painel[0].dados.aps[1])",'gravar');},'segue');
+ await teste('dezembro já com baixa: a pergunta avisa quanto deixa de contar; Cancelar não muda nada',async()=>{const P=PAINEL();P.aps[1].quartos[0].meses.DEZ=c(650,true);P.aps[1].custos[1].meses.DEZ=c(300,false,120);await abre(null,{painel:P});await js(PERG);await js('window.__resp=false;return 1;');
+  await exclui('DEZ',1);const t=(await js('__perg[0]')).replace(/\u00a0/g,' ');assert.match(t,/R\$ 650,00 recebidos/);assert.match(t,/R\$ 120,00 pagos/);assert.deepEqual(await cards('DEZ'),[N,S]);assert.equal(await js("'fim' in DATA[1]"),false);
+  assert.match(await js("document.querySelector('#v-lanc .card[data-ai=\"1\"]').innerText"),/excluir apartamento de Dezembro em diante/);try{await tamanho(375,667);assert.deepEqual(await cortes(),[]);await foto('9-editar-375');}finally{await tamanho(390,844);}});
+ await teste('excluir no meio de 2027 guarda 2026 e os meses anteriores de 2027',async()=>{const P=PAINEL();['FEV','MAR'].forEach(m=>{P.aps[1].quartos[0].anos[2027][m]=c(650,m==='FEV');});await abre(null,{painel:P});await js(PERG);await js('trocaAno(2027);return 1;');
+  await exclui('MAR',1);assert.deepEqual(await cards('MAR'),[N]);assert.deepEqual(await cards('FEV'),[N,S]);await js('trocaAno(2026);return 1;');assert.deepEqual(await cards('DEZ'),[N,S]);await js('trocaAno(2028);return 1;');assert.deepEqual(await cards('JAN'),[N]);});
+ await teste('excluir em janeiro de 2027: 2026 inteiro continua',async()=>{await abre();await js(PERG);await js('trocaAno(2027);return 1;');await exclui('JAN',1);assert.match(await js('__perg[0]'),/Janeiro de 2027 em diante/);assert.deepEqual(await cards('JAN'),[N]);await js('trocaAno(2026);return 1;');assert.deepEqual(await cards('DEZ'),[N,S]);});
+ await teste('apartamento sem nada antes daquele mês: diz que apaga tudo e sai por completo',async()=>{await abre();await js(PERG);await exclui('OUT',1);assert.match(await js('__perg[0]'),/não tem lançamentos antes de Outubro de 2026/);assert.match((await js('__perg[0]')).replace(/\u00a0/g,' '),/R\$ 1\.350,00 recebidos e R\$ 1\.950,00 pagos, que serão apagados/);assert.equal(await js('DATA.length'),1);});
+ await teste('tirar um quarto e uma despesa em dezembro: novembro continua com eles',async()=>{await abre();await js(PERG);const nov=await total('NOV');await js("VIEW='lanc';MES='DEZ';OPEN={1:true};EDIT={1:true};render();delQ(1,1);delC(1,1);return 1;");
+  assert.deepEqual(await total('NOV'),nov);assert.deepEqual(await total('DEZ'),[4540,0,3870,0]);
+  const linhas=m=>js(`MES='${m}';EDIT={};render();return document.querySelectorAll('#v-lanc .card[data-ai="1"] .rows .row').length;`);assert.equal(await linhas('DEZ'),2);assert.equal(await linhas('NOV'),4);});
+ await teste('repetir valores do mês anterior não ressuscita o apartamento excluído',async()=>{await abre();await js(PERG);await exclui('DEZ',1);await js("DATA.forEach(a=>[...a.quartos,...a.custos].forEach(o=>o.meses.DEZ={v:0,pago:false}));MES='DEZ';repetirMes();return 1;");assert.equal((await celula('quartos',0,0)).v,890);assert.equal((await celula('quartos',1,0)).v,0);});
+ await teste('contrato novo não oferece apartamento excluído',async()=>{await abre();await js(PERG);await exclui('DEZ',1);await js("VIEW='contrato';render();return 1;");const t=await js("document.querySelector('#ct_aps').innerText");assert.match(t,/Norte/);assert.doesNotMatch(t,/Sul/);
+  /* a aba Contrato baixa as bibliotecas de Word e PDF (sem enviar nada); o navegador do teste bloqueia */
+  await dorme(200);for(let i=fora.length-1;i>=0;i--)if(/\/(jspdf|docx@)[^?]*\.js$|\/jspdf\//.test(fora[i]))fora.splice(i,1);});
+ await teste('Pix para conferir: apartamento excluído só aparece nos meses em que valia, e nada é gravado escondido',async()=>{await abre(`D=>{${ligado}D.painel[0].dados.aps[1].fim=10;D.painel[0].dados.aps[1].ate=2026;__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
+  const op=()=>js("[...document.querySelectorAll('.pxe select')[0].options].filter(o=>o.value.startsWith('b|')).length");assert.equal(await op(),0);
+  await escolhe(0,'2026-NOV',1);assert.equal(await op(),2);await escolhe(0,'b|q|0');await escolhe(0,'2026-DEZ',1);assert.equal(await js("document.querySelectorAll('.pxe select')[0].value"),'');assert.equal(await js("document.querySelector('.pxb .ok').disabled"),true);});
+
  parte='2';
  const cheio=`D=>{${ligado}[['recebido','Maria Aparecida dos Santos Albuquerque de Oliveira Neta',1500.75,'05'],['recebido','Sebastiao Antonio Vidal',850,'06'],['enviado','COPEL DISTRIBUICAO S A',407.35,'09'],['enviado','TELEFONICA BRASIL S A',121.37,'16'],['recebido','Cesar Eduardo Guimaraes',890,'04'],['recebido','Paulo Roberto Albuquerque Cavalcanti',700,'07'],['recebido','Enzo Bruno Antunes',650,'10'],['recebido','Marcos Henrique Franco',1500,'15'],['recebido','Loja Qualquer Ltda',2686.17,'20']].forEach(x=>__pix(x[0],x[1],x[2],'2026-12-'+x[3]+'T13:00:00Z'));}`;
  for(const [w,h] of [[375,667],[390,844],[768,1024],[1440,900]])await teste('nada cortado nem vazando em '+w+' de largura, com a lista cheia',async()=>{await tamanho(w,h);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js('Pix.mais();Pix.outros();OPEN[0]=true;render();return 1;');await foto('5-cheio-'+w);
