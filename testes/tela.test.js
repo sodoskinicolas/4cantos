@@ -40,6 +40,7 @@ const PAINEL=()=>({aps:[
  const fora=[];
  const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=path.join(raiz,u==='/'?'index.html':decodeURIComponent(u));
   if(u==='/supabase.js'){r.setHeader('content-type','text/javascript');return r.end(NUVEM);}
+  if(u==='/'&&srv.troca){r.setHeader('content-type','text/html; charset=utf-8');return r.end(srv.troca(fs.readFileSync(f,'utf8')));}
   if(u==='/pix.js'&&srv.semPix){r.statusCode=404;return r.end();}
   if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end();}
   r.setHeader('content-type',{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'}[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));});
@@ -64,7 +65,7 @@ const PAINEL=()=>({aps:[
   if(agora)await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:agora});
   /* a semente entra quando o supabase.js falso termina de carregar (antes do app conectar) */
   agora=(await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.protocol==='http:'){${o.guarda?'':'localStorage.clear();'}document.addEventListener('DOMContentLoaded',()=>{const D=window.__db;D.painel.push({user_id:'u1',dados:${JSON.stringify(o.painel||PAINEL())},atualizado_em:'2026-12-20T10:00:00.000Z'});(${prep||'()=>{}'})(D);});}`})).identifier;
-  await cdp('Page.navigate',{url:URL0+'?'+Math.random()});await ate("typeof ONLINE!=='undefined'&&ONLINE===true&&document.readyState==='complete'",'conectar');await dorme(250);
+  await cdp('Page.navigate',{url:URL0+'?'+Math.random()});await ate(o.ate||"typeof ONLINE!=='undefined'&&ONLINE===true&&document.readyState==='complete'",'conectar');await dorme(250);
   await js("VIEW='lanc';render()");};
  const ligado="D.leitor.push({user_id:'u1',criado_em:'2026-12-20T10:00:00Z',lido_em:'2026-12-26T14:58:00Z'});";
  const foto=async nome=>{if(!FOTOS)return;await dorme(700);const h=await js('document.documentElement.scrollHeight');const r=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:await js('innerWidth'),height:Math.min(h,1700),scale:1}});fs.writeFileSync(path.join(FOTOS,nome+'.png'),Buffer.from(r.data,'base64'));};
@@ -173,6 +174,26 @@ const PAINEL=()=>({aps:[
  await teste('Pix para conferir: apartamento excluído só aparece nos meses em que valia, e nada é gravado escondido',async()=>{await abre(`D=>{${ligado}D.painel[0].dados.aps[1].fim=10;D.painel[0].dados.aps[1].ate=2026;__pix('recebido','Sebastiao Antonio Vidal',850,'2026-12-05T13:00:00Z');}`);await ate("document.querySelectorAll('.pxl').length===1");
   const op=()=>js("[...document.querySelectorAll('.pxe select')[0].options].filter(o=>o.value.startsWith('b|')).length");assert.equal(await op(),0);
   await escolhe(0,'2026-NOV',1);assert.equal(await op(),2);await escolhe(0,'b|q|0');await escolhe(0,'2026-DEZ',1);assert.equal(await js("document.querySelectorAll('.pxe select')[0].value"),'');assert.equal(await js("document.querySelector('.pxb .ok').disabled"),true);});
+
+ /* ---------- dados de exemplo: inventados, e a nuvem vence sem perguntar num aparelho que só tem eles ---------- */
+ const PERGUNTA="/Qual versão manter/.test(document.querySelector('#ovl:not(.hidden) #ovlBox')?.textContent||'')";
+ /* deixa no aparelho estes dados, como edição ainda não enviada, e abre o app de novo */
+ const reabre=async(aps,o)=>{await js(`localStorage.clear();localStorage.setItem(KEY,${JSON.stringify(JSON.stringify(aps))});localStorage.setItem('4cantos_dirty','1');localStorage.setItem('4cantos_lts',String(Date.now()));return 1;`);await abre(null,Object.assign({guarda:true},o));};
+ const daNuvem=async()=>{assert.deepEqual(await js('DATA.map(a=>a.nome)'),PAINEL().aps.map(a=>a.nome));assert.deepEqual(await js('__db.painel[0].dados'),PAINEL(),'mexeu na nuvem');assert.equal(await js(PERGUNTA),false);};
+ await teste('os dados de exemplo são inventados (o repositório é público)',async()=>{await abre();const E=await js('SEED');assert(E.length);
+  E.forEach(a=>{assert.match(a.nome,/exemplo/i);a.quartos.forEach(q=>assert.match(q.inquilino,/^(MORADOR [A-Z])?$/));[...a.quartos,...a.custos].forEach(x=>{assert.equal(Object.keys(x.meses).length,12);Object.values(x.meses).forEach(m=>assert.equal(m.v%100,0));});});});
+ await teste('aparelho novo só com o exemplo: a nuvem vence sem perguntar',async()=>{await abre();const E=await js('SEED');await reabre(E);await daNuvem();assert.equal(await js("localStorage.getItem('4cantos_conflito')"),null);});
+ await teste('aparelho com o exemplo antigo guardado: reconhece pelo resumo e a nuvem vence sem perguntar',async()=>{
+  /* o exemplo antigo tinha dados reais e não pode voltar para cá: outro texto faz o papel dele, com o resumo dele na página */
+  const V=[{id:'9',nome:'9 - Antigo',quartos:[quarto('Quarto 01','JOSÉ',c(700,true))],custos:[custo('Luz',c(90.5))]}],h=crypto.createHash('sha256').update(JSON.stringify(V)).digest('hex');
+  const R=/(const SEED_ANTIGO=')[0-9a-f]{64}'/;assert.match(fs.readFileSync(path.join(raiz,'index.html'),'utf8'),R,'página sem o resumo do exemplo antigo');srv.troca=t=>t.replace(R,"$1"+h+"'");
+  try{await abre();await reabre(V);await daNuvem();assert.equal(await js("localStorage.getItem('4cantos_conflito')"),null);
+   /* mexeu em um valor: deixou de ser exemplo, então pergunta e nada muda até a escolha */
+   const M=JSON.parse(JSON.stringify(V));M[0].quartos[0].meses.DEZ.v=701;await reabre(M,{ate:PERGUNTA});assert.deepEqual(await js('DATA'),M);assert.deepEqual(await js('__db.painel[0].dados'),PAINEL());
+   await js("document.getElementById('vNuvem').click();return 1;");await ate('ONLINE===true');await daNuvem();assert.deepEqual(await js("JSON.parse(localStorage.getItem('4cantos_conflito')).dados.aps"),M,'não guardou a cópia');
+  }finally{srv.troca=null;}});
+ await teste('exemplo com um estudo de viabilidade feito no aparelho: pergunta em vez de descartar',async()=>{await abre();const E=await js('SEED');
+  await js("localStorage.clear();localStorage.setItem('4cantos_viab',JSON.stringify([{id:'v1',nome:'Estudo'}]));return 1;");await abre(null,{guarda:true,ate:PERGUNTA});assert.deepEqual(await js('DATA'),E);assert.equal(await js('VIAB.length'),1);});
 
  parte='2';
  const cheio=`D=>{${ligado}[['recebido','Maria Aparecida dos Santos Albuquerque de Oliveira Neta',1500.75,'05'],['recebido','Sebastiao Antonio Vidal',850,'06'],['enviado','COPEL DISTRIBUICAO S A',407.35,'09'],['enviado','TELEFONICA BRASIL S A',121.37,'16'],['recebido','Cesar Eduardo Guimaraes',890,'04'],['recebido','Paulo Roberto Albuquerque Cavalcanti',700,'07'],['recebido','Enzo Bruno Antunes',650,'10'],['recebido','Marcos Henrique Franco',1500,'15'],['recebido','Loja Qualquer Ltda',2686.17,'20']].forEach(x=>__pix(x[0],x[1],x[2],'2026-12-'+x[3]+'T13:00:00Z'));}`;
