@@ -243,7 +243,7 @@ tr.cur td{background:var(--card2)}
  <button data-v="contrato"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 2.5-2 3.5 0s2 2 3.5 0"/></svg>Contrato</button>
 </nav>
 
-<script src="contrato.js?v=16"></script>
+<script src="contrato.js?v=17"></script>
 <script src="pix.js?v=4"></script>
 <script>/* sem o arquivo do Pix (falha de rede) o painel continua funcionando */
 window.Pix=window.Pix||{cartao:()=>'',selo:()=>'',resumo:()=>'',ligar(){},desligar(){},atualizar(){},mudou(){}};</script>
@@ -279,6 +279,10 @@ function setDirty(v){try{if(v){localStorage.setItem('4cantos_dirty','1');localSt
  else localStorage.removeItem('4cantos_dirty');}catch(e){}}
 function save(){ lastEdit=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(DATA));localStorage.setItem('4cantos_viab',JSON.stringify(VIAB));}catch(e){} setDirty(true); push(); }
 function payload(){ return {aps:DATA, viab:VIAB}; }
+/* dados do sublocador (aba Contrato) moram dentro de cada apartamento, em ap.sublocador. Ao trocar tudo por um backup,
+   por uma cópia guardada ou pela versão deste aparelho feita antes de preencher, eles vão junto em vez de sumir */
+function subDe(d){const ap=(Array.isArray(d)?d:(d&&d.aps)||[]).find(a=>a&&a.sublocador);return ap?ap.sublocador:null;}
+function levaSub(s){if(s&&!subDe(DATA))DATA.forEach(ap=>{ap.sublocador=Object.assign({},s);});}
 function applyRemote(d){
  if(Array.isArray(d)){DATA=d;}
  else if(d&&typeof d==='object'){if(Array.isArray(d.aps))DATA=d.aps; if(Array.isArray(d.viab))VIAB=d.viab;}
@@ -434,7 +438,7 @@ function perguntarVersao(lts,rts,local,nuvem){return new Promise(res=>{
  document.getElementById('vNuvem').onclick=()=>{ovl(null);res('nuvem');};});}
 function recuperarCopia(){const c=lerCopia();if(!c)return;
  if(!confirm('Trocar os lançamentos atuais pela versão guardada ('+(c.origem||'cópia')+', '+quandoTxt(Date.parse(c.em))+')? A versão atual fica guardada no lugar dela.'))return;
- const atual=payload();applyRemote(c.dados);guardarCopia(atual,'antes de recuperar');OPEN={};EDIT={};DREOPEN={};save();render();
+ const atual=payload(),sub=subDe(DATA);applyRemote(c.dados);levaSub(sub);guardarCopia(atual,'antes de recuperar');OPEN={};EDIT={};DREOPEN={};save();render();
  setSync(ONLINE?'busy':'off',ONLINE?'salvando…':'recuperado · envia quando conectar');}
 async function conectado(session){
  if(CONNECTING)return; if(ONLINE&&USER&&session.user&&USER.id===session.user.id)return;
@@ -467,7 +471,7 @@ async function conectado(session){
    if(escolha==='local') enviar=true;
   }
   if(enviar){
-   if(data&&data.dados&&!igual) guardarCopia(data.dados,'nuvem');      /* a versão da nuvem fica guardada */
+   if(data&&data.dados&&!igual){levaSub(subDe(data.dados));guardarCopia(data.dados,'nuvem');}      /* a versão da nuvem fica guardada */
    const {error:e2}=await SB.from('painel').upsert({user_id:USER.id,dados:payload(),atualizado_em:new Date().toISOString()});
    if(e2){setSync('off','falha ao salvar');return;}
    if(lastEdit<=t0)setDirty(false);
@@ -1048,7 +1052,7 @@ function importar(){
  i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{let d;try{d=JSON.parse(r.result);}catch(err){alert('Arquivo inválido');return;}
    if(!confirm('Restaurar este backup? Ele substitui TODOS os lançamentos atuais (aqui e na nuvem).'))return;
-   applyRemote(d);OPEN={};EDIT={};DREOPEN={};VIABOPEN={};save();render();};
+   const sub=subDe(DATA);applyRemote(d);levaSub(sub);OPEN={};EDIT={};DREOPEN={};VIABOPEN={};save();render();};
   r.readAsText(f);};
  i.click();}
 

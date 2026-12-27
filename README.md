@@ -30,8 +30,11 @@ no projeto (Edge Functions → Secrets). `ZAPSIGN_EMAILS` limita quem pode usar.
 
 1. Suba esta pasta para um repositório no GitHub.
 2. No Render: **New → Static Site** → conecte o repositório.
-   - *Build Command*: deixe vazio
-   - *Publish Directory*: `.`
+   - *Build Command*: `sh publicar.sh`
+   - *Publish Directory*: `site`
+
+   O `publicar.sh` copia para `site/` só os arquivos do app; com `.` no lugar de `site`, o Render põe no ar também
+   README, testes, `leitor/` e `supabase/`. O serviço foi criado à mão: o `render.yaml` só registra a configuração.
 3. Deploy. Cada `git push` na branch principal republica sozinho.
 
 ## 3. Primeiro acesso
@@ -54,6 +57,7 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 | `leitor/` | Leitor do Gmail (Google Apps Script) que manda os avisos de Pix para o banco |
 | `testes/` | `node testes/pix.test.js` (regras e leitura dos e-mails) e `node testes/tela.test.js` (a página num Chrome sem janela, com nuvem falsa) |
 | `supabase/migrations/` | Esquema `quatrocantos`: tabelas `painel`, `pix` e `leitor`, view `lancamentos`, RLS e realtime |
+| `publicar.sh` | Monta a pasta `site/`, só com os arquivos que vão ao ar |
 | `render.yaml` | Configuração do site estático no Render |
 | `manifest.json`, `icon-*.png` | Ícone e comportamento de app no celular |
 
@@ -106,10 +110,16 @@ põe no código a copiar e guarda no banco só o resumo dela. *Instalar de novo*
 Gera o contrato de sublocação de quarto a partir das fotos/PDFs dos documentos do morador.
 A leitura automática usa a API do Claude: na própria aba, toque em *Configurar leitura
 automática* e cole uma chave da Anthropic. A chave fica só no aparelho (localStorage), não
-vai para o Supabase. Sem chave, os dados são digitados à mão. O endereço de cada apto vem de
-uma tabela no `contrato.js` (Nastas = nº 585, Marieta = nº 522); apto novo pede o endereço uma
-vez e grava no painel. *Registrar morador no quarto* põe o nome no quarto a partir do mês de referência e lança o aluguel
+vai para o Supabase. Sem chave, os dados são digitados à mão. O endereço do prédio é digitado
+uma vez na etapa 3 e fica no painel (`ap.endereco`); outro apto do mesmo prédio ("92 - Edifício Sul") aproveita o do
+primeiro. *Registrar morador no quarto* põe o nome no quarto a partir do mês de referência e lança o aluguel
 previsto nos meses vazios até dezembro daquele ano (2026, 2027…).
+
+**Seus dados (sublocador)**: nome, CPF, nascimento, RG e endereço do dono são preenchidos uma vez no começo da aba e
+entram no contrato, no autor do Word e na ZapSign. Sem eles o contrato não é gerado. Ficam dentro de cada apartamento do
+painel (`ap.sublocador`), e não ao lado de `aps` e `viab`: a versão antiga do app grava só `{aps, viab}` e apagaria um campo
+novo ali, mas preserva o que não conhece dentro do apartamento. Restaurar um backup antigo mantém os dados já preenchidos.
+O repositório e o site são públicos: esses dados nunca voltam para o código, nem para teste ou commit.
 
 ## Dados
 

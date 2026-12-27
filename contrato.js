@@ -63,10 +63,22 @@ function cpfValido(c){
 }
 function formataCPF(c){ const d=(c||'').replace(/\D/g,''); return d.length===11? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4') : (c||'').trim(); }
 
-const SUBLOCADOR = {
-  nome:'NICOLAS SODOSKI', cpf:'105.815.909-70',
-  texto:'NICOLAS SODOSKI, brasileiro, solteiro, maior, natural de Imbituva/PR nascido em 10/09/1998, empresário, residente e domiciliado em Ponta Grossa, Paraná, à Avenida Doutor Vicente Machado, 585, Centro, CEP 84.010-000 portador da cédula de Identidade RG 13.811.193-8 SSP/Pr e CPF 105.815.909-70,'
-};
+/* Sublocador = dono do painel. Este arquivo é público: os dados dele não ficam aqui. Vêm do formulário
+   "Seus dados (sublocador)", guardado no painel de quem está logado (ver subLer/subSalvar). */
+const SUB_CAMPOS=[['nome','Nome completo'],['estadoCivil','Estado civil'],['nacionalidade','Nacionalidade'],['profissao','Profissão'],['naturalidade','Natural de'],
+  ['nascimento','Nascimento'],['cpf','CPF'],['rg','RG'],['rua','Rua, número e bairro'],['cidade','Cidade e estado'],['cep','CEP']];
+function nascimentoOk(t){ const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t||''); if(!m) return false;
+  const d=new Date(+m[3],+m[2]-1,+m[1]), a=idade(t); return d.getMonth()===+m[2]-1&&d.getDate()===+m[1]&&a>=18&&a<120; }
+/* chaves dos campos do sublocador que faltam ou não conferem; vazio = pode gerar o contrato */
+function subFaltas(d){ d=d||{};
+  return SUB_CAMPOS.map(c=>c[0]).filter(k=>{ const v=String(d[k]==null?'':d[k]).trim();
+    return !v||(k==='cpf'&&!cpfValido(v))||(k==='nascimento'&&!nascimentoOk(v))||(k==='cep'&&v.replace(/\D/g,'').length!==8); }); }
+/* trecho do contrato: um texto só quando está completo; faltando, cada campo aparece marcado no lugar dele */
+function subRuns(d){ const falta=subFaltas(d), rot=Object.fromEntries(SUB_CAMPOS);
+  const V=k=>falta.includes(k)?{t:'[sublocador: '+rot[k]+']',miss:1}:{t:k==='estadoCivil'&&d[k]==='união estável'?'em união estável':String(d[k]).trim()}, T=t=>({t});
+  const r=[V('nome'),T(', '),V('nacionalidade'),T(', '),V('estadoCivil'),T(', maior, natural de '),V('naturalidade'),T(' nascido em '),V('nascimento'),T(', '),V('profissao'),
+    T(', residente e domiciliado em '),V('cidade'),T(', à '),V('rua'),T(', CEP '),V('cep'),T(' portador da cédula de Identidade RG '),V('rg'),T(' e CPF '),V('cpf'),T(',')];
+  return falta.length?r:[T(r.map(x=>x.t).join(''))]; }
 
 const FEM = {solteiro:'solteira',casado:'casada',divorciado:'divorciada','viúvo':'viúva',separado:'separada'};
 
@@ -79,7 +91,7 @@ function montarContrato(s){
   const civil = s.estadoCivil==='união estável' ? 'em união estável' : (fem ? (FEM[s.estadoCivil]||s.estadoCivil) : s.estadoCivil);
 
   B.push({k:'title',runs:[Bd(s.titulo||'CONTRATO DE SUBLOCAÇÃO DE QUARTO RESIDENCIAL')]});
-  P(Bd('SUBLOCADOR: '),T(SUBLOCADOR.texto));
+  P(Bd('SUBLOCADOR: '),subRuns(s.sublocador));
 
   // Sublocatário
   const segs=[[F(s.nome,'NOME COMPLETO')],[F(s.nacionalidade,'nacionalidade')],[T(civil||'solteiro')],[T('maior')]];
@@ -175,7 +187,8 @@ function montarContrato(s){
   P(T('Fica eleito o foro da Comarca de Ponta Grossa, com renúncia a qualquer outro, por mais privilegiado que seja, para dirimir quaisquer controvérsias oriundas deste contrato.'));
   P(T('Por estarem assim justos e contratados, as partes assinam o presente contrato em duas vias de igual teor e forma.'));
   B.push({k:'local',runs:[Bd('Ponta Grossa, '),{...F(dataExtenso(s.assinatura),'data'),b:1}]});
-  B.push({k:'sig',runs:[T(SUBLOCADOR.nome)],sub:'CPF '+SUBLOCADOR.cpf,papel:'Sublocador'});
+  const sb=s.sublocador||{}, sbFalta=subFaltas(sb);
+  B.push({k:'sig',runs:[sbFalta.includes('nome')?{t:'[sublocador: Nome completo]',miss:1}:T(sb.nome)],sub:sbFalta.includes('cpf')?'':'CPF '+sb.cpf,papel:'Sublocador'});
   B.push({k:'sig',runs:[F((s.nome||'').toUpperCase(),'NOME')],sub: cpf?('CPF '+cpf):(s.rg?('RG '+s.rg):''),papel:'Sublocatário'});
   return B;
 }
@@ -192,7 +205,7 @@ function textoPlano(blocks){
 //{extenso,dinheiro,dataExtenso,addMeses,idade,cpfValido,formataCPF,montarContrato,textoPlano,MESES_EXT,hojeISO,pad2,parseISO};
 
 /* ===== Saída: Word (.docx) e PDF a partir dos blocos ===== */
-function gerarDocx(blocks, lib){
+function gerarDocx(blocks, lib, autor){
   const {Document,Packer,Paragraph,TextRun,AlignmentType} = lib;
   const run=(r)=>new TextRun({text:r.t,bold:!!r.b,font:'Arial',size:22});
   const kids=[];
@@ -209,7 +222,7 @@ function gerarDocx(blocks, lib){
     }
     else kids.push(new Paragraph({alignment:AlignmentType.JUSTIFIED,spacing:{after:160,line:276},children:b.runs.map(run)}));
   }
-  const doc=new Document({creator:'Nicolas Sodoski',title:'Contrato de sublocação',
+  const doc=new Document({creator:autor||'4Cantos',title:'Contrato de sublocação',
     styles:{default:{document:{run:{font:'Arial',size:22}}}},
     sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:kids}]});
   return Packer.toBlob ? Packer.toBlob(doc) : Packer.toBuffer(doc);
@@ -404,7 +417,9 @@ const CSS=`
 #v-contrato .ct-and summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:auto;transition:transform .2s}
 #v-contrato .ct-and[open] summary::after{transform:rotate(-135deg)}
 #v-contrato .ct-and summary small{text-transform:none;letter-spacing:0;font-weight:700;color:var(--amb)}
-#v-contrato .ct-and .ct-zlista{padding:0 14px 14px}
+#v-contrato .ct-and .ct-zlista,#v-contrato .ct-subc{padding:0 14px 14px}
+#v-contrato .ct-and summary small.ok{color:var(--grn)}
+#v-contrato .ct-subc input,#v-contrato .ct-subc select{font-size:16px}   /* menor que 16 o iPhone dá zoom ao tocar */
 #v-contrato .ct-limparfim{display:block;margin:4px auto 10px;padding:12px 8px;color:var(--mut);text-decoration:underline;font-weight:600}
 /* computador: etapas à esquerda e a folha do contrato fixa à direita */
 @media (min-width:1100px){
@@ -419,7 +434,6 @@ const ICO_DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><p
 const ICO_COPIA='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
 const ICO_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
-const ENDERECOS={'64':'Av. Doutor Vicente Machado, 585','92':'Av. Doutor Vicente Machado, 585','63':'Av. Doutor Vicente Machado, 522','142':'Av. Doutor Vicente Machado, 522'};
 const AI_KEY='4cantos_ai';
 const st={sexo:'M',ai:-1,qi:-1,vencimento:5,meses:12,vencOutro:false,cauLanc:null};
 const tocado=new Set();
@@ -439,7 +453,10 @@ function lib(n){ const [src,get]=LIBS[n]; if(get()) return Promise.resolve(get()
 function aps(){ return (typeof DATA!=='undefined'&&Array.isArray(DATA))?DATA:[]; }
 function apAtual(){ return aps()[st.ai]; }
 function numQuarto(q){ const m=/(\d+)/.exec(q&&q.quarto||''); return m?String(+m[1]):''; }
-function endereco(ap){ return ap? (ap.endereco||ENDERECOS[String(ap.id)]||'') : ''; }
+/* endereço do prédio: digitado uma vez e guardado no apartamento. "92 - Edifício Sul" sem endereço aproveita o do "64 - Edifício Sul" */
+const predio=ap=>String(ap.nome||'').replace(/^\s*\d+[A-Za-z]?\s*[-–]?\s*/,'').trim().toLowerCase();
+function vizinho(ap){ const p=ap&&!ap.endereco&&predio(ap); return p?aps().find(x=>x.endereco&&predio(x)===p):null; }
+function endereco(ap){ return ap? (ap.endereco||(vizinho(ap)||{}).endereco||'') : ''; }
 function moda(lista){ const c={}; let best=0,v=0; lista.forEach(x=>{ if(x>0){ c[x]=(c[x]||0)+1; if(c[x]>best){best=c[x];v=x;} } }); return v; }
 /* anos do painel (index.html): 2026 em q.meses, 2027 em diante em q.anos["2027"]; ler/gravar por cel/celW */
 const A0=typeof ANO0!=='undefined'?ANO0:2026;
@@ -463,6 +480,24 @@ function html(){
 <div class="ct-topo"><h2 class="sec">Novo contrato de quarto</h2><button type="button" class="ct-limpar" id="ct_limpar">Limpar</button></div>
 <details class="ct-card ct-and" id="ct_andamento" hidden><summary><span>Assinaturas pela ZapSign</span><small id="ct_andn"></small></summary>
   <div class="ct-zlista" id="ct_zaplista"></div></details>
+<details class="ct-card ct-and" id="ct_sub"><summary><span>Seus dados (sublocador)</span><small id="ct_subst"></small></summary><div class="ct-stack ct-subc">
+  <p class="ct-hint">Entram no contrato como sublocador. Preencha uma vez: ficam guardados no seu painel, junto com os lançamentos, e não no site.</p>
+  <div class="ct-grid">
+    <div class="ct-f ct-full"><label for="ct_sub_nome">Nome completo</label><input id="ct_sub_nome" data-sub="nome" autocapitalize="characters"></div>
+    <div class="ct-f"><label for="ct_sub_estadoCivil">Estado civil</label><select id="ct_sub_estadoCivil" data-sub="estadoCivil"><option value="">Escolha</option><option>solteiro</option><option>casado</option><option>divorciado</option><option>viúvo</option><option>união estável</option></select></div>
+    <div class="ct-f"><label for="ct_sub_nacionalidade">Nacionalidade</label><input id="ct_sub_nacionalidade" data-sub="nacionalidade" placeholder="brasileiro" autocapitalize="off"></div>
+    <div class="ct-f"><label for="ct_sub_profissao">Profissão</label><input id="ct_sub_profissao" data-sub="profissao" autocapitalize="off"></div>
+    <div class="ct-f"><label for="ct_sub_naturalidade">Natural de (cidade/UF)</label><input id="ct_sub_naturalidade" data-sub="naturalidade" placeholder="Curitiba/PR"></div>
+    <div class="ct-f"><label for="ct_sub_nascimento">Nascimento</label><input id="ct_sub_nascimento" data-sub="nascimento" class="ct-num" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10"></div>
+    <div class="ct-f"><label for="ct_sub_cpf">CPF</label><input id="ct_sub_cpf" data-sub="cpf" class="ct-num" inputmode="numeric" placeholder="000.000.000-00"></div>
+    <div class="ct-f ct-full"><label for="ct_sub_rg">RG com órgão emissor</label><input id="ct_sub_rg" data-sub="rg" class="ct-num" placeholder="00.000.000-0 SSP/PR"></div>
+    <div class="ct-f ct-full"><label for="ct_sub_rua">Onde você mora: rua, número e bairro</label><input id="ct_sub_rua" data-sub="rua" placeholder="Rua das Flores, 100, Centro"></div>
+    <div class="ct-f"><label for="ct_sub_cidade">Cidade e estado</label><input id="ct_sub_cidade" data-sub="cidade" placeholder="Curitiba, Paraná"></div>
+    <div class="ct-f"><label for="ct_sub_cep">CEP</label><input id="ct_sub_cep" data-sub="cep" class="ct-num" inputmode="numeric" placeholder="00.000-000"></div>
+  </div>
+  <p class="ct-hint ct-erro" id="ct_suberro" role="alert" hidden></p>
+  <button type="button" class="ct-btn pri" id="ct_subsalvar">Salvar meus dados</button>
+</div></details>
 <div class="ct-card"><div class="ct-h"><b>1</b>Documentos do morador</div><div class="ct-stack">
   <label class="ct-drop" for="ct_arq"><b>Escolher fotos ou PDFs</b><span>RG, CNH, CPF, certidão. Pode tirar foto na hora.</span>
     <input type="file" id="ct_arq" multiple accept="image/*,application/pdf"></label>
@@ -498,7 +533,7 @@ function html(){
 <div class="ct-card"><div class="ct-h"><b>3</b>Onde vai morar</div><div class="ct-stack">
   <div class="ct-chips" id="ct_aps"></div>
   <div class="ct-f"><span class="ct-lbl">Quarto</span><div class="ct-chips" id="ct_quartos"></div></div>
-  <div class="ct-f"><label for="ct_end">Endereço do prédio (rua e número)</label><input id="ct_end" placeholder="Av. Doutor Vicente Machado, 585"><p class="ct-hint" id="ct_endhint"></p></div>
+  <div class="ct-f"><label for="ct_end">Endereço do prédio (rua e número)</label><input id="ct_end" placeholder="Rua das Flores, 100"><p class="ct-hint" id="ct_endhint"></p></div>
 </div></div>
 
 <div class="ct-card"><div class="ct-h"><b>4</b>Valores e pagamento</div><div class="ct-stack">
@@ -598,6 +633,35 @@ function html(){
 <div class="ct-toast" id="ct_toast" hidden></div>`;
 }
 
+/* ---------- dados do sublocador (dono do painel) ----------
+   Ficam em cada apartamento do painel (ap.sublocador), e não ao lado de "aps" e "viab": a versão antiga do app grava
+   só {aps, viab} e apagaria um campo novo ali, mas não mexe no que não conhece dentro do apartamento. */
+let subRascunho=null, subEstado=null;   // digitado e ainda não salvo; último estado desenhado (para abrir/fechar sozinho uma vez só)
+function subLer(){ const ap=aps().find(x=>x&&x.sublocador&&typeof x.sublocador==='object'); return ap?ap.sublocador:null; }
+const subNuvem=()=>typeof ONLINE!=='undefined'&&ONLINE===true&&typeof USER!=='undefined'&&!!USER;
+const formataCEP=c=>{ const d=(c||'').replace(/\D/g,''); return d.length===8?d.replace(/(\d{2})(\d{3})(\d{3})/,'$1.$2-$3'):(c||'').trim(); };
+function subArruma(r){ const d={}; SUB_CAMPOS.forEach(([k])=>d[k]=String(r[k]==null?'':r[k]).replace(/\s+/g,' ').replace(/^[\s,;]+|[\s,;.]+$/g,''));
+  d.nome=d.nome.toUpperCase(); d.nacionalidade=d.nacionalidade.toLowerCase(); d.profissao=d.profissao.toLowerCase(); d.cpf=formataCPF(d.cpf); d.cep=formataCEP(d.cep); return d; }
+function desenharSub(){
+  const v=subRascunho||subLer()||{}, falta=subFaltas(subLer()).length>0, nuvem=subNuvem();
+  root.querySelectorAll('[data-sub]').forEach(e=>{ const x=v[e.dataset.sub]||''; if(e.value!==x) e.value=x; });
+  const s=$('subst'); s.className=falta?'':'ok'; s.textContent=!falta?'preenchidos':nuvem?'falta preencher':'entre no painel';
+  const est=falta&&nuvem?'abrir':'fechar'; if(est!==subEstado){ subEstado=est; $('sub').open=est==='abrir'||!!subRascunho; }
+}
+function subErro(t){ const e=$('suberro'); e.textContent=t||''; e.hidden=!t; }
+function subSalvar(){
+  const d=subArruma(Object.fromEntries([...root.querySelectorAll('[data-sub]')].map(e=>[e.dataset.sub,e.value]))), f=subFaltas(d), rot=Object.fromEntries(SUB_CAMPOS);
+  if(f.length){ const vazio=f.filter(k=>!d[k]), ruim=f.filter(k=>d[k]);
+    subErro([vazio.length?'Falta: '+vazio.map(k=>rot[k]).join(', ')+'.':'',ruim.length?'Não confere: '+ruim.map(k=>rot[k]).join(', ')+'.':''].filter(Boolean).join(' '));
+    $('sub_'+f[0]).focus(); return; }
+  /* só com a nuvem carregada: antes disso o que está na tela pode não ser o painel de quem vai entrar */
+  if(!subNuvem()){ subErro('Entre no painel com internet para salvar. O que você digitou continua aqui.'); return; }
+  if(!aps().length){ subErro('Cadastre um apartamento na aba Lançar antes de salvar seus dados.'); return; }
+  aps().forEach(ap=>{ ap.sublocador=Object.assign({},d); });
+  subErro(''); subRascunho=null; save(); desenharSub(); atualizar();
+  toast('Seus dados estão no painel e entram em todos os contratos.');
+}
+
 /* ---------- chips ---------- */
 function chips(el,itens,ativo,onPick){
   el.innerHTML='';
@@ -673,7 +737,8 @@ function sincronizar(){
     : 'Término ajustado à mão. <button type="button" class="ct-link" id="ct_resetT">Voltar ao cálculo padrão</button>';
   const r=$('resetT'); if(r) r.onclick=()=>{ tocado.delete('termino'); sincronizar(); atualizar(); };
   const ap=apAtual(); $('endhint').textContent = ap && !aptoNum(ap) ? 'O nome deste apartamento não começa com o número do apto. Corrija em Lançar → editar (ex.: "105 - Marieta"): o número vai no contrato.'
-    : ap && !ap.endereco && !ENDERECOS[String(ap.id)] ? 'Endereço não cadastrado para este apto. Digite uma vez; fica salvo no painel.' : '';
+    : vizinho(ap) ? 'Mesmo endereço do '+vizinho(ap).nome+'. Confira.'
+    : ap && !ap.endereco ? 'Endereço não cadastrado para este apto. Digite uma vez; fica salvo no painel.' : '';
 }
 
 /* ---------- estado e contrato ---------- */
@@ -684,7 +749,7 @@ function estado(){
   else if(forma==='ted') formaTexto='por transferência bancária';
   else if(forma==='dinheiro') formaTexto='em dinheiro';
   const end=v('end');
-  return { titulo:$('titulo').value, sexo:st.sexo,
+  return { titulo:$('titulo').value, sexo:st.sexo, sublocador:subLer(),
     nome:v('nome').toUpperCase(), nacionalidade:v('nacionalidade'), estadoCivil:$('estadoCivil').value, profissao:v('profissao'),
     naturalidade:v('naturalidade').toUpperCase(), nascimento:v('nascimento'), rg:v('rg'), rgEmissor:v('rgEmissor').toUpperCase(), cpf:v('cpf'),
     mae:v('mae').toUpperCase(), pai:v('pai').toUpperCase(),
@@ -735,7 +800,7 @@ function atualizar(){
   } else if(bloq) est.innerHTML='<div class="ct-falta"><b>Corrija o que está em vermelho abaixo para gerar</b></div>';
   else est.innerHTML='<div class="ct-pronto">'+ICO_OK+'<span>Pronto para gerar</span><small>'+escH(apq?(apq.nome+(qq?' · '+qq.quarto:'')):'')+'</small></div>';
   const nf=new Set(faltas.map(campoDaFalta)).size, pst=$('prevst'); pst.className='ct-st '+(bloq?'ko':'ok'); pst.textContent=nf?('FALTAM '+nf):bloq?'CONFERIR':'PRONTO';
-  ['docx','pdf','share','zapcriar'].forEach(k=>$(k).disabled=bloq);
+  ['docx','pdf','share','zapcriar'].forEach(k=>$(k).disabled=bloq); $('copiar').disabled=subFaltas(s.sublocador).length>0;
   $('msgpadrao').hidden=!tocado.has('msg');
   const a=idade(s.nascimento); $('tIdade').innerHTML=a===null?'':'<span class="ct-tag'+(a<18?' ko':'')+'">'+a+' anos</span>';
   $('tCpf').innerHTML=!s.cpf?'':(cpfValido(s.cpf)?'<span class="ct-tag">válido</span>':'<span class="ct-tag ko">não confere</span>');
@@ -783,14 +848,16 @@ const CAMPO_DA_FALTA={'NOME COMPLETO':'nome','NOME':'nome','nacionalidade':'naci
   'valor da 2ª parcela':'caucao1','data da caução':'caucaoData','data da 1ª parcela':'caucaoData','data da 2ª parcela':'caucao2Data',
   'início':'inicio','término':'termino','data':'assinatura','texto da exceção a5':'textoCurso'};
 /* nome do campo como aparece na tela */
-const NOME_CAMPO={nome:'Nome completo',nacionalidade:'Nacionalidade',naturalidade:'Natural de',nascimento:'Nascimento',rg:'RG ou CPF',
+const NOME_CAMPO={sub:'Seus dados (sublocador)',nome:'Nome completo',nacionalidade:'Nacionalidade',naturalidade:'Natural de',nascimento:'Nascimento',rg:'RG ou CPF',
   aps:'Apartamento',quartos:'Quarto',end:'Endereço do prédio',pag1Data:'1º pagamento',mesRef:'Referente a',aluguel:'Aluguel mensal',
   venc:'Vencimento',caucao:'Caução',caucao1:'Parcelas do caução',caucaoData:'Data do caução',caucao2Data:'2ª parcela do caução',
   inicio:'Início',termino:'Término',assinatura:'Assinado em',textoCurso:'Texto da exceção a5'};
-function campoDaFalta(rotulo){ let id=CAMPO_DA_FALTA[rotulo]||'nome';
+function campoDaFalta(rotulo){ if(/^sublocador: /.test(rotulo)) return 'sub';
+  let id=CAMPO_DA_FALTA[rotulo]||'nome';
   if((id==='quartos'||id==='end')&&!apAtual()) id='aps';
   return id; }
 function irPara(id){
+  if(id==='sub'){ $('sub').open=true; id='sub_'+(subFaltas(subRascunho||subLer())[0]||'nome'); }
   const el=$(id); if(!el) return;
   const alvo=el.closest('.ct-f')||el;
   alvo.scrollIntoView({block:'center',behavior:'smooth'});
@@ -991,7 +1058,7 @@ function nomeArquivo(ext){
   return 'CONTRATO '+(aptoNum(ap)?'APTO '+aptoNum(ap)+' ':'')+'Q'+(s.quarto||'')+' - '+curto+'.'+ext;
 }
 async function gerar(ext){
-  if(ext==='docx') return gerarDocx(ultimo.blocks,await lib('docx'));
+  if(ext==='docx') return gerarDocx(ultimo.blocks,await lib('docx'),titulo(ultimo.s.sublocador.nome));
   return gerarPdf(ultimo.blocks,(await lib('jspdf')).jsPDF);
 }
 async function baixar(ext){
@@ -1104,7 +1171,7 @@ async function zapCriar(){
     const foto=$('zapfoto').checked, cpf=$('zapcpf').checked;
     const r=await zapApi({acao:'criar',nome:nomeDoc,pdf,signatarios:[
       {nome:s.nome.trim(),papel:'Sublocatário',pedir_cpf:cpf,selfie:foto,foto_documento:foto},
-      {nome:SUBLOCADOR.nome,papel:'Sublocador'}]});
+      {nome:s.sublocador.nome,papel:'Sublocador'}]});
     const z={doc:r.doc,nome:s.nome.trim(),quarto:s.quarto||'',em:Date.now(),status:r.status,sandbox:!!r.sandbox,cpf,foto,
       sig:(r.signatarios||[]).map(x=>({nome:x.nome,papel:x.papel,url:x.url,status:x.status}))};
     (ap.zap=ap.zap||[]).unshift(z); if(typeof save==='function') save(); desenharZap();
@@ -1126,7 +1193,7 @@ let tt; function toast(t,acao){ const el=$('toast'); el.textContent=t; el.hidden
 const ST0={sexo:'M',ai:-1,qi:-1,vencimento:5,meses:12,vencOutro:false,cauLanc:null};
 const feito={arquivo:false,morador:false};
 function fotografar(){ const campos={};
-  root.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{ if(e.type==='file') return; campos[e.id]=e.type==='checkbox'?e.checked:e.value; });
+  root.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{ if(e.type==='file'||e.dataset.sub) return; campos[e.id]=e.type==='checkbox'?e.checked:e.value; });
   return {campos, st:Object.assign({},st), tocado:[...tocado], arquivos:arquivos.slice()}; }
 function aplicarCampos(c){ Object.entries(c).forEach(([id,v])=>{ const e=document.getElementById(id); if(!e) return; if(e.type==='checkbox') e.checked=v; else e.value=v; }); }
 function restaurar(f){
@@ -1138,7 +1205,7 @@ function limpar(motivo){
   if(ctl) try{ ctl.abort(); }catch(e){}
   const f=fotografar(), abrirLista=!!zapNovo; zapNovo=null;
   tocado.clear(); Object.assign(st,ST0); arquivos=[]; feito.arquivo=feito.morador=false;
-  montado=false; window.Contrato.render(root);
+  montado=false; subEstado=null; window.Contrato.render(root);
   if(abrirLista) $('andamento').open=true;   // o link recém-criado continua à mão, na lista de cima
   const topo=root.getBoundingClientRect().top+scrollY-80; if(topo<scrollY) scrollTo({top:Math.max(0,topo),behavior:'smooth'});
   /* as fotos dos documentos só são apagadas da memória quando já não dá mais para desfazer */
@@ -1178,7 +1245,13 @@ function ligar(){
     el.addEventListener('input',h); el.addEventListener('change',h);
   });
   $('sexo').querySelectorAll('button').forEach(b=>b.onclick=()=>{ setSexo(b.dataset.v); atualizar(); });
-  $('nascimento').addEventListener('input',e=>{ let d=e.target.value.replace(/\D/g,'').slice(0,8); if(d.length>4) d=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4); else if(d.length>2) d=d.slice(0,2)+'/'+d.slice(2); e.target.value=d; });
+  const mascaraData=e=>{ let d=e.target.value.replace(/\D/g,'').slice(0,8); if(d.length>4) d=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4); else if(d.length>2) d=d.slice(0,2)+'/'+d.slice(2); e.target.value=d; };
+  $('nascimento').addEventListener('input',mascaraData); $('sub_nascimento').addEventListener('input',mascaraData);
+  $('sub_cpf').addEventListener('blur',e=>{ e.target.value=formataCPF(e.target.value); }); $('sub_cep').addEventListener('blur',e=>{ e.target.value=formataCEP(e.target.value); });
+  root.querySelectorAll('[data-sub]').forEach(el=>['input','change','blur'].forEach(ev=>el.addEventListener(ev,()=>{
+    const salvo=subLer()||{}, d=Object.fromEntries([...root.querySelectorAll('[data-sub]')].map(e=>[e.dataset.sub,e.value]));
+    subRascunho=SUB_CAMPOS.some(([k])=>d[k]!==(salvo[k]||''))?d:null; if(ev!=='blur') subErro(''); })));
+  $('subsalvar').onclick=subSalvar;
   $('cpf').addEventListener('blur',e=>{ e.target.value=formataCPF(e.target.value); atualizar(); });
   $('vencOutro').addEventListener('input',e=>{ const d=parseInt(e.target.value); if(d>=1&&d<=31){ st.vencimento=d; atualizar(); } });
   $('end').addEventListener('input',()=>{ sincronizar(); atualizar(); });
@@ -1222,7 +1295,7 @@ window.Contrato={
       desenharVenc(); desenharMeses(); mostraCfg();
     }
     const cab=document.querySelector('header'); if(cab) el.style.setProperty('--ct-topo',(cab.offsetHeight+12)+'px');
-    desenharAps(); desenharQuartos(); desenharValores(); sincronizar(); atualizar(); desenharZap(); zapRefrescar();
+    desenharSub(); desenharAps(); desenharQuartos(); desenharValores(); sincronizar(); atualizar(); desenharZap(); zapRefrescar();
     lib('jspdf').catch(()=>{}); lib('docx').catch(()=>{}); // pré-carrega para o botão responder rápido
   }
 };

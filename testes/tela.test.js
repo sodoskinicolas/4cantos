@@ -1,7 +1,7 @@
 /* node testes/tela.test.js — a página de verdade num Chrome sem janela, com uma nuvem falsa na memória (nada sai do computador).
    PARTE=1 (comportamento) ou PARTE=2 (medidas da tela) roda só metade; FATIA=0/3, 1/3 e 2/3 dividem cada uma, para rodar ao mesmo tempo (teste marcado 'segue' continua a página do anterior).
    Relógio parado em 26/12/2026. FOTOS=pasta grava as imagens das telas. Nomes inventados. */
-const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),{spawn}=require('child_process'),assert=require('assert'),crypto=require('crypto');
+const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),{spawn,execFileSync}=require('child_process'),assert=require('assert'),crypto=require('crypto');
 const raiz=process.env.RAIZ||path.join(__dirname,'..'),FOTOS=process.env.FOTOS;
 const acharChrome=()=>{const c=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'];
  const d=path.join(os.homedir(),'Library/Caches/ms-playwright');
@@ -134,6 +134,68 @@ const PAINEL=()=>({aps:[
   assert.equal(await js("document.querySelectorAll('.pxc,.pxligar,.pxav').length"),0);await js("cyclePg('q',0,0)");await ate('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.pago');});
  await teste('sem o arquivo do Pix o painel continua funcionando',async()=>{srv.semPix=true;try{await abre();await js("cyclePg('q',0,0)");assert.equal((await celula('quartos',0,0)).pago,true);}finally{srv.semPix=false;}});
 
+ /* ---------- contrato: os dados do sublocador vêm do painel, não do código (nomes e CPF inventados) ---------- */
+ const DONO={nome:'FULANO DE EXEMPLO',estadoCivil:'casado',nacionalidade:'brasileiro',profissao:'professor',naturalidade:'Curitiba/PR',nascimento:'02/03/1980',cpf:'111.444.777-35',rg:'1.234.567-8 SSP/PR',rua:'Rua das Flores, 100, Centro',cidade:'Curitiba, Paraná',cep:'80.000-000'};
+ const TEXTO='SUBLOCADOR: FULANO DE EXEMPLO, brasileiro, casado, maior, natural de Curitiba/PR nascido em 02/03/1980, professor, residente e domiciliado em Curitiba, Paraná, à Rua das Flores, 100, Centro, CEP 80.000-000 portador da cédula de Identidade RG 1.234.567-8 SSP/PR e CPF 111.444.777-35,';
+ const comDono=()=>{const P=PAINEL();P.aps.forEach(a=>a.sublocador=Object.assign({},DONO));return P;};
+ /* Word, PDF e ZapSign de mentira: guardam o que receberam e nada sai do computador */
+ const FALSOS="window.__saiu={};class Peca{constructor(o){this.o=o;}}window.docx={Document:Peca,Paragraph:Peca,TextRun:Peca,AlignmentType:{},Packer:{toBlob:async d=>{__saiu.docx=JSON.parse(JSON.stringify(d.o,(k,v)=>v instanceof Peca?v.o:v));return new Blob(['w']);}}};"
+  +"window.jspdf={jsPDF:function(){const t=__saiu.pdf=[];return {internal:{pageSize:{getWidth:()=>595,getHeight:()=>842}},addPage(){},setFontSize(){},setFont(){},getTextWidth:s=>s.length*5,text:s=>t.push(s),output:()=>new Blob(['p'])};}};HTMLAnchorElement.prototype.click=function(){(__saiu.baixou=__saiu.baixou||[]).push(this.download);};"
+  +"SB.auth.getSession=async()=>({data:{session:{access_token:'x',user:USER}}});window.fetch=async(u,o)=>{const c=JSON.parse(o.body);if(c.acao==='criar')__saiu.zap=c;return new Response(JSON.stringify({doc:'d1',status:'pending',signatarios:(c.signatarios||[]).map(s=>({nome:s.nome,papel:s.papel,url:'http://127.0.0.1/s',status:'new'}))}));};return 1;";
+ const abreContrato=async(P,prep)=>{await abre(prep||null,{painel:P});await js(FALSOS);await js("VIEW='contrato';render();return 1;");};
+ const poe=o=>js(`Object.entries(${JSON.stringify(o)}).forEach(([k,v])=>{const e=document.getElementById('ct_'+k);if(!e)throw new Error('sem campo '+k);e.value=v;['input','change','blur'].forEach(n=>e.dispatchEvent(new Event(n)));});return 1;`);
+ const poeDono=o=>poe(Object.fromEntries(Object.entries(o).map(([k,v])=>['sub_'+k,v])));
+ const MORADOR={nome:'Beltrana Inventada',naturalidade:'Lapa/PR',nascimento:'01/02/1990',cpf:'529.982.247-25',aluguel:'700'};
+ const escolheQuarto=async(ap,q)=>{await js(`document.querySelectorAll('#ct_aps .ct-chip')[${ap}].click();document.querySelectorAll('#ct_quartos .ct-chip')[${q}].click();return 1;`);};
+ const presos=()=>js("['pdf','docx','copiar','share','zapcriar'].filter(k=>!document.getElementById('ct_'+k).disabled)");
+ const folha=()=>js("document.getElementById('ct_sheet').innerText");
+ await teste('contrato sem os dados do sublocador: não gera nada e a tela diz o que falta',async()=>{await abreContrato(PAINEL());await poe(MORADOR);await escolheQuarto(0,0);await poe({end:'Rua Inventada, 10'});
+  assert.equal(await js("document.getElementById('ct_sub').open"),true);assert.deepEqual(await presos(),[]);assert.deepEqual(await js("[...document.querySelectorAll('#ct_estado .ct-chip')].map(b=>b.textContent)"),['Seus dados (sublocador)']);
+  assert.match(await folha(),/\[sublocador: CPF\]/);await foto('10-contrato-sem-dono');
+  await js("document.getElementById('ct_sub').open=false;document.querySelector('#ct_estado .ct-chip').click();return 1;");assert.equal(await js("document.getElementById('ct_sub').open"),true);await ate("document.activeElement.id==='ct_sub_nome'",'levar ao campo');
+  await clica('Salvar meus dados','#ct_sub');assert.equal(await js("document.getElementById('ct_suberro').innerText"),'Falta: Nome completo, Estado civil, Nacionalidade, Profissão, Natural de, Nascimento, CPF, RG, Rua, número e bairro, Cidade e estado, CEP.');
+  await poeDono(Object.assign({},DONO,{cpf:'111.444.777-36',nascimento:'31/02/1980',rg:''}));await clica('Salvar meus dados','#ct_sub');assert.equal(await js("document.getElementById('ct_suberro').innerText"),'Falta: RG. Não confere: Nascimento, CPF.');
+  assert.equal(await js("DATA.some(a=>'sublocador' in a)"),false,'salvou incompleto');});
+ await teste('preenche uma vez: grava no painel e libera o contrato, sem apagar o que o morador já tinha',async()=>{
+  /* do jeito que se digita no celular: sem pontos, com espaço sobrando e maiúscula automática */
+  await poeDono(Object.assign({},DONO,{nome:'Fulano  de exemplo ',cpf:'11144477735',cep:'80000000',profissao:'Professor',nacionalidade:'Brasileiro',rua:'Rua das Flores, 100, Centro, '}));await js("render();return 1;");
+  assert.equal(await js("document.getElementById('ct_sub_rg').value"),DONO.rg,'a sincronização apagou o digitado');await clica('Salvar meus dados','#ct_sub');
+  await ate("(__db.painel[0].dados.aps[0]||{}).sublocador",'gravar na nuvem');assert.deepEqual(await js('__db.painel[0].dados.aps.map(a=>a.sublocador)'),[DONO,DONO]);assert.deepEqual(await js('Object.keys(__db.painel[0].dados).sort()'),['aps','viab'],'campo novo fora de aps: a versão antiga apagaria');
+  assert.equal(await js("document.getElementById('ct_sub').open"),false);assert.equal(await js("document.getElementById('ct_subst').textContent"),'preenchidos');
+  assert.equal(await js("document.getElementById('ct_nome').value"),MORADOR.nome);assert.match(await js("document.getElementById('ct_estado').innerText"),/Pronto para gerar/);assert((await folha()).includes(TEXTO));},'segue');
+ await teste('Word, PDF e ZapSign saem com os dados do painel',async()=>{
+  await js("document.getElementById('ct_docx').click();return 1;");await ate('(__saiu.baixou||[]).length===1');const w=await js('__saiu.docx');assert.equal(w.creator,'Fulano De Exemplo');
+  const ps=w.sections[0].children.map(p=>p.children.map(r=>r.text).join(''));assert.equal(ps[1],TEXTO);assert(ps.includes('FULANO DE EXEMPLO'));assert(ps.includes('CPF 111.444.777-35  ·  Sublocador'));assert(ps.some(p=>p.includes('Rua Inventada, 10, apto 63')));
+  await js("document.getElementById('ct_pdf').click();return 1;");await ate('__saiu.baixou.length===2');const t=(await js('__saiu.pdf')).join(' ');assert(t.includes(TEXTO));assert(t.includes('CPF 111.444.777-35  ·  Sublocador'));assert(!/sublocador:/.test(t));
+  await js("document.getElementById('ct_zapcriar').click();return 1;");await ate('__saiu.zap');assert.deepEqual(await js('__saiu.zap.signatarios.map(s=>[s.nome,s.papel])'),[['BELTRANA INVENTADA','Sublocatário'],['FULANO DE EXEMPLO','Sublocador']]);},'segue');
+ await teste('limpar o contrato e o Desfazer não mexem nos dados do sublocador',async()=>{await abreContrato(comDono());await poe({nome:'Beltrana Inventada'});await js("document.getElementById('ct_limpar').click();return 1;");
+  assert.equal(await js("document.getElementById('ct_nome').value"),'');assert.equal(await js("document.getElementById('ct_sub_cpf').value"),DONO.cpf);assert.equal(await js("document.getElementById('ct_sub').open"),false);
+  await poeDono({cidade:'Lapa, Paraná'});await clica('Desfazer','#ct_toast');assert.equal(await js("document.getElementById('ct_nome').value"),'Beltrana Inventada');assert.equal(await js("document.getElementById('ct_sub_cidade').value"),'Lapa, Paraná','perdeu o que estava digitando');
+  await js("document.getElementById('ct_sub').open=true;return 1;");await clica('Salvar meus dados','#ct_sub');assert.deepEqual(await js('DATA.map(a=>a.sublocador.cidade)'),['Lapa, Paraná','Lapa, Paraná']);});
+ await teste('fora da nuvem: não salva os dados do sublocador e diz por quê',async()=>{await abreContrato(PAINEL());await js('ONLINE=false;render();return 1;');await js("document.getElementById('ct_sub').open=true;return 1;");await poeDono(DONO);await clica('Salvar meus dados','#ct_sub');
+  assert.match(await js("document.getElementById('ct_suberro').innerText"),/Entre no painel com internet/);assert.equal(await js("DATA.some(a=>'sublocador' in a)"),false);assert.equal(await js("document.getElementById('ct_subst').textContent"),'entre no painel');assert.equal(await js("document.getElementById('ct_sub_cpf').value"),DONO.cpf);});
+ await teste('outro aparelho edita, tira um apartamento e cria outro: os dados do sublocador continuam',async()=>{await abreContrato(comDono());
+  /* o que a versão antiga faz: mexe no documento no lugar e grava só {aps, viab} */
+  await js("const d=JSON.parse(JSON.stringify(__db.painel[0].dados));d.aps[0].quartos[0].meses.DEZ.v=901;d.aps.splice(1,1);d.aps.unshift({id:'ap1',nome:'105 - Edifício Novo',quartos:[],custos:[]});__db.painel[0].dados={aps:d.aps,viab:d.viab};lastEdit=0;await puxarNuvem();return 1;");
+  assert.deepEqual(await js('DATA.map(a=>a.nome)'),['105 - Edifício Novo','63 - Edifício Norte']);assert.equal(await js("document.getElementById('ct_subst').textContent"),'preenchidos');assert((await folha()).includes(TEXTO));});
+ await teste('versão deste aparelho sem os dados do sublocador vence a nuvem: eles vão junto',async()=>{await abre();const V=PAINEL();V.aps[0].quartos[0].meses.DEZ.v=905;
+  await js(`localStorage.setItem(KEY,${JSON.stringify(JSON.stringify(V.aps))});localStorage.setItem('4cantos_uid','u1');localStorage.setItem('4cantos_dirty','1');localStorage.setItem('4cantos_lts',String(Date.now()));return 1;`);await abre(null,{guarda:true,painel:comDono()});
+  assert.equal(await js('__db.painel[0].dados.aps[0].quartos[0].meses.DEZ.v'),905);assert.deepEqual(await js('__db.painel[0].dados.aps.map(a=>a.sublocador)'),[DONO,DONO]);});
+ await teste('restaurar um backup de antes: os lançamentos voltam e os dados do sublocador ficam',async()=>{await abreContrato(comDono());const V=PAINEL();V.aps[0].quartos[0].meses.DEZ.v=777;
+  await js(`const c=document.createElement.bind(document);document.createElement=t=>{const e=c(t);if(t==='input')e.click=()=>e.onchange({target:{files:[new Blob([${JSON.stringify(JSON.stringify(V))}])]}});return e;};importar();document.createElement=c;return 1;`);
+  await ate('DATA[0].quartos[0].meses.DEZ.v===777','restaurar');await ate('(__db.painel[0].dados.aps[0].sublocador||{}).nome','gravar');assert.deepEqual(await js('DATA.map(a=>a.sublocador)'),[DONO,DONO]);});
+ await teste('endereço do prédio: digita uma vez e o outro apartamento do mesmo prédio aproveita',async()=>{const P=comDono();P.aps.push({id:'92',nome:'92 - Edifício Norte',quartos:[quarto('Quarto 01','',c(0))],custos:[]});await abreContrato(P);
+  await escolheQuarto(0,0);assert.equal(await js("document.getElementById('ct_end').value"),'');assert.match(await js("document.getElementById('ct_endhint').innerText"),/não cadastrado/);await poe({end:'Rua Inventada, 10'});await ate("__db.painel[0].dados.aps[0].endereco==='Rua Inventada, 10'",'gravar');
+  await escolheQuarto(2,0);assert.equal(await js("document.getElementById('ct_end').value"),'Rua Inventada, 10');assert.match(await js("document.getElementById('ct_endhint').innerText"),/Mesmo endereço do 63 - Edifício Norte/);assert.match(await folha(),/Rua Inventada, 10, apto 92/);
+  await escolheQuarto(1,0);assert.equal(await js("document.getElementById('ct_end').value"),'','prédio diferente');});
+ await teste('o site publica só os arquivos do app, e nenhum tem CPF, nascimento ou CEP de verdade',async()=>{const pasta=fs.mkdtempSync(path.join(os.tmpdir(),'4cantos-site-'));try{
+  fs.readdirSync(raiz).filter(f=>fs.statSync(path.join(raiz,f)).isFile()).forEach(f=>fs.copyFileSync(path.join(raiz,f),path.join(pasta,f)));execFileSync('sh',[path.join(pasta,'publicar.sh')]);
+  const site=path.join(pasta,'site'),tem=fs.readdirSync(site).sort();assert.deepEqual(tem,['contrato.js','icon-192.png','icon-512.png','index.html','manifest.json','pix.js','supabase.js']);
+  const le=f=>fs.readFileSync(path.join(site,f),'utf8'),usa=[...le('index.html').matchAll(/(?:src|href)="([^"#:?$]+)(?:\?[^"]*)?"/g)].map(m=>m[1]).concat(JSON.parse(le('manifest.json')).icons.map(i=>i.src.replace(/^\.?\//,'')));assert(usa.length>5);usa.forEach(f=>assert(tem.includes(f.replace(/^\.?\//,'')),'falta publicar '+f));
+  tem.filter(f=>/\.(js|html|json)$/.test(f)).forEach(f=>{const x=le(f),acha=(re,ok)=>assert.deepEqual((x.match(re)||[]).filter(v=>!ok.includes(v)),[],f);
+   acha(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g,['000.000.000-00']);acha(/\b\d{2}\/\d{2}\/(?:19\d\d|200\d)\b/g,[]);acha(/\b\d{2}\.?\d{3}-\d{3}\b/g,['00.000-000']);});
+  }finally{fs.rmSync(pasta,{recursive:true,force:true});}});
+
  /* ---------- excluir só do mês escolhido em diante (o histórico fica para análise) ---------- */
  const PERG="window.confirm=t=>{(window.__perg=window.__perg||[]).push(t);return window.__resp!==false;};return 1;";
  const total=(m,ano)=>js(`const t=totStats('${m}',${ano||2026});return [t.rec,t.recPg,t.cus,t.cusPg];`);
@@ -218,7 +280,6 @@ const PAINEL=()=>({aps:[
  await teste('contrato novo não sugere aluguel de antes de 2026',async()=>{const P=PAINEL();P.aps[0].quartos[0].ini=2024;P.aps[0].quartos[0].anos[2024]=Object.fromEntries(['JUL','AGO','SET','OUT','NOV'].map(m=>[m,c(555,true)]));await abre(null,{painel:P});
   await js("VIEW='contrato';render();return 1;");await js("document.querySelector('#ct_aps button').click();document.querySelector('#ct_quartos button').click();return 1;");assert.equal(await js("+document.querySelector('#ct_aluguel').value"),890);assert.doesNotMatch(await js("document.querySelector('#ct_valores').innerText"),/555/);
   await dorme(200);for(let i=fora.length-1;i>=0;i--)if(/\/(jspdf|docx@)[^?]*\.js$|\/jspdf\//.test(fora[i]))fora.splice(i,1);});
-
  parte='2';
  const cheio=`D=>{${ligado}[['recebido','Maria Aparecida dos Santos Albuquerque de Oliveira Neta',1500.75,'05'],['recebido','Sebastiao Antonio Vidal',850,'06'],['enviado','COPEL DISTRIBUICAO S A',407.35,'09'],['enviado','TELEFONICA BRASIL S A',121.37,'16'],['recebido','Cesar Eduardo Guimaraes',890,'04'],['recebido','Paulo Roberto Albuquerque Cavalcanti',700,'07'],['recebido','Enzo Bruno Antunes',650,'10'],['recebido','Marcos Henrique Franco',1500,'15'],['recebido','Loja Qualquer Ltda',2686.17,'20']].forEach(x=>__pix(x[0],x[1],x[2],'2026-12-'+x[3]+'T13:00:00Z'));}`;
  for(const [w,h] of [[375,667],[390,844],[768,1024],[1440,900]])await teste('nada cortado nem vazando em '+w+' de largura, com a lista cheia',async()=>{await tamanho(w,h);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js('Pix.mais();Pix.outros();OPEN[0]=true;render();return 1;');await foto('5-cheio-'+w);
@@ -231,6 +292,13 @@ const PAINEL=()=>({aps:[
   const tx=await js("document.querySelector('.pxc').textContent");assert.match(tx,/valor diferente do aluguel \(R\$\s1\.300,00\)/);assert.equal(String(tx.match(/.{0,12}(nbsp|undefined|NaN|\bnull\b|\[object).{0,12}/g)),'null');
   await js("Pix.janela()");assert.equal(await js("document.querySelector('.ovl .box').getBoundingClientRect().right<=innerWidth"),true);await js('ovl(null)');});
  await teste('resumo mostra quantos faltam e leva direto à lista',async()=>{await tamanho(390,844);await abre(cheio);await ate("document.querySelectorAll('.pxl').length===3");await js("VIEW='resumo';render()");await foto('6-resumo');assert.match(await js("document.querySelector('#v-resumo .pxligar').innerText"),/Pix para conferir/);await js("document.querySelector('#v-resumo .pxligar').click()");assert.equal(await js('VIEW'),'lanc');});
+ for(const [w,h] of [[375,667],[390,844],[768,1024],[1440,900]])await teste('dados do sublocador: nada cortado nem vazando em '+w+' de largura',async()=>{try{await tamanho(w,h);await abreContrato(PAINEL());await foto('11-sublocador-'+w);
+  await poeDono({cpf:'11144477736'});await clica('Salvar meus dados','#ct_sub');
+  assert.deepEqual(await js(`const r=[],C=document.getElementById('ct_sub').getBoundingClientRect();if(document.documentElement.scrollWidth>innerWidth)r.push('a página rola de lado');
+   document.querySelectorAll('#ct_sub input,#ct_sub select,#ct_sub button,#ct_sub label,#ct_sub p,#ct_sub summary *').forEach(e=>{const b=e.getBoundingClientRect();if(!b.width)return;if(b.right>C.right||b.left<C.left)r.push('vaza: '+(e.id||e.textContent));
+    if(/INPUT|SELECT|BUTTON/.test(e.tagName)&&b.height<40)r.push('alvo pequeno '+b.height+': '+e.id);if(/INPUT|SELECT/.test(e.tagName)&&parseFloat(getComputedStyle(e).fontSize)<16)r.push('letra pequena: '+e.id);
+    if(e.tagName==='LABEL'&&b.height>22)r.push('rótulo em duas linhas: '+e.textContent);if(e.tagName==='INPUT'&&e.placeholder){const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(e);c.font=s.font;if(c.measureText(e.placeholder).width>e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))r.push('exemplo cortado: '+e.placeholder);}});return r;`),[]);
+  await foto('12-sublocador-falta-'+w);await tamanho(w,h);await abreContrato(comDono());assert.equal(await js("document.getElementById('ct_sub').open"),false);await foto('13-sublocador-pronto-'+w);}finally{await tamanho(390,844);}});
  parte=process.env.PARTE||'1';
  await teste('nada foi enviado para fora do computador',async()=>assert.deepEqual([...new Set(fora)].filter(u=>!/^chrome|^devtools/.test(u)),[]),'todas');
  console.log('\n'+feitos+' testes de tela, '+ruins+' falha(s)');fim(ruins?1:0);
