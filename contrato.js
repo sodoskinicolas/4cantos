@@ -451,9 +451,9 @@ const celGrava=(o,m,y)=>typeof celW==='function'?celW(o,MESES[m],y):(o.meses[MES
 /* quem mora no quarto no mês de referência menos um (mês anterior pode ser dezembro do ano anterior) */
 const mesAntes=ref=>ref.m>0?{y:ref.y,m:ref.m-1}:{y:ref.y-1,m:11};
 function moradorEm(q,ym){ if(!q||ym.y<A0) return ''; return (typeof nomeNoMes==='function'?nomeNoMes(q,MESES[ym.m],ym.y):(q.inquilino||''))||''; }
-/* valor de aluguel mais comum do quarto, olhando todos os anos */
+/* valor de aluguel mais comum do quarto, de 2026 em diante (o histórico mais antigo tem preço velho) */
 function valorTipico(q){ if(!q||!q.meses) return 0;
-  const anos=typeof anosDoItem==='function'?anosDoItem(q):[A0];
+  const anos=typeof anosDoItem==='function'?anosDoItem(q).filter(y=>y>=A0):[A0];
   return moda([].concat(...anos.map(y=>MESES.map((_,m)=>+celLe(q,m,y).v||0)))); }
 
 /* ---------- HTML da aba ---------- */
