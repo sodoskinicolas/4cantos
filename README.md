@@ -117,3 +117,7 @@ Cada usuário tem uma linha na tabela `quatrocantos.painel`, com todo o históri
 As políticas de RLS garantem que só o dono lê e grava a própria linha. O painel mantém
 uma cópia local, então continua funcionando sem internet e sincroniza ao reconectar.
 O botão **Backup** na aba Resumo exporta tudo num arquivo `.json`.
+
+O repositório é público: nome de morador e valor de verdade nunca entram em código, teste ou commit. O `SEED` do
+`index.html` (o que aparece num aparelho novo, antes de entrar) é inventado; o exemplo antigo é reconhecido só pelo
+resumo (`SEED_ANTIGO`).
