@@ -35,13 +35,15 @@ const nomeMes=r=>NOMES[r.mes]+(r.ano!==HOJE.ano?' de '+r.ano:'');
 /* ---------- quartos e despesas ---------- */
 const listaDe=(ap,t)=>t==='q'?ap.quartos:ap.custos;
 const nomeItem=(o,t)=>t==='q'?o.quarto:o.nome;
-function itens(t,r){const L=[];DATA.forEach(ap=>{if(!ativoNo(ap,r.ano))return;
- listaDe(ap,t).forEach((o,i)=>{if(ativoNo(o,r.ano))L.push({ap:ap.id,apNome:ap.nome,t,k:nomeItem(o,t),i,o});});});return L;}
+function itens(t,r){const L=[];DATA.forEach(ap=>{if(!ativoNo(ap,r.ano,r.mes))return;
+ listaDe(ap,t).forEach((o,i)=>{if(ativoNo(o,r.ano,r.mes))L.push({ap:ap.id,apNome:ap.nome,t,k:nomeItem(o,t),i,o});});});return L;}
 /* acha a linha de um Pix já ligado, mesmo que outra tenha sido apagada antes dela */
 function acha(d){const ap=DATA.find(a=>a.id===d.ap);if(!ap)return null;const L=listaDe(ap,d.t);
  let i=L[d.i]&&nomeItem(L[d.i],d.t)===d.k?d.i:L.findIndex(o=>nomeItem(o,d.t)===d.k);
  return i<0?null:{ap:ap.id,apNome:ap.nome,t:d.t,k:d.k,i,o:L[i]};}
 const mesmo=(a,b)=>a.ap===b.ap&&a.t===b.t&&a.k===b.k;
+/* a linha (e o apartamento dela) aparece no painel neste mês? Excluído de dezembro em diante: em dezembro, não. */
+const vale=(it,r)=>{const ap=DATA.find(a=>a.id===it.ap);return !!ap&&ativoNo(ap,r.ano,r.mes)&&ativoNo(it.o,r.ano,r.mes);};
 const quem=(it,r)=>it.t==='q'?String(nomeNoMes(it.o,r.mes,r.ano)||''):'';
 /* valor do mês; mês ainda zerado vale o último dos 3 anteriores (mesmo morador) */
 function esperado(it,r){for(let n=0;n<4;n++){const m=somaMes(r,-n);if(!m)break;
@@ -53,18 +55,20 @@ function tomado(it,r,menos){const k=chaveMes(r);
  return LINHAS.some(p=>p.id!==menos&&p.status==='baixado'&&p.destinos.some(d=>d.mes===k&&mesmo(d,it)));}
 
 /* ---------- o que o app já aprendeu deste nome ---------- */
-function memoria(p,r){const n=chaveNome(p.nome),v=cent(p.valor);let ult=null,descartou=false,descartouValor=false;const D=[],U=[];
+function memoria(p,r){const n=chaveNome(p.nome),v=cent(p.valor);let ult=null,descartou=false,descartouValor=false;const D=[],U=[],S=[];
  LINHAS.forEach(x=>{if(x.id===p.id||x.tipo!==p.tipo||chaveNome(x.nome)!==n)return;
   if(x.status==='baixado'||(x.status==='fora'&&!x.auto)){if(!ult||x.atualizado_em>ult.atualizado_em)ult=x;}
   if(x.status==='fora'&&!x.auto){descartou=true;if(cent(x.valor)===v)descartouValor=true;}
   if(x.status==='baixado')x.destinos.forEach(d=>{const it=acha(d);
    /* quarto que mudou de morador não vale mais para quem pagava antes */
    if(!it||(it.t==='q'&&quem(it,r)!==d.quem))return;
+   /* saiu do painel: não recebe baixa neste mês, mas a última conta ainda pode chegar (até dois meses depois) */
+   if(!vale(it,r)){if([-1,-2].some(n=>{const a=somaMes(r,n);return a&&vale(it,a);})&&!S.some(y=>mesmo(y,it)))S.push(it);return;}
    if(!D.some(y=>mesmo(y,it)))D.push(it);
    const u=U.find(y=>mesmo(y.it,it)),pg={it,quando:x.quando,v:x.destinos.length===1?cent(x.valor):0};
    if(!u)U.push(pg);else if(x.quando>u.quando)Object.assign(u,pg);});});
  /* iguais: linhas cujo último Pix deste nome teve este mesmo valor */
- return {fora:!!ult&&ult.status==='fora',destinos:D,descartou,descartouValor,iguais:U.filter(u=>u.v===v).map(u=>u.it)};}
+ return {fora:!!ult&&ult.status==='fora',destinos:D,sairam:S,descartou,descartouValor,iguais:U.filter(u=>u.v===v).map(u=>u.it)};}
 
 /* contas conhecidas pelo nome de quem recebe */
 const CONTAS=[[/\b(copel|energia|enel|cpfl|light)\b/,/luz|energia/],[/\b(zaaz|telefonica|vivo|claro|tim|oi|fibra|telecom|internet)\b/,/internet/],
@@ -74,20 +78,30 @@ const semAcento=s=>palavras(s).join(' ');
 /* conta de consumo: o valor pago é o valor do mês. Nas outras, pagar menos é pagamento parcial. */
 const consumo=it=>/luz|energia|agua|gas|internet/.test(semAcento(it.k));
 
-/* luz: a fatura da Copel que chegou por e-mail diz de que apartamento é aquele valor */
+/* luz: a fatura da Copel que chegou por e-mail diz de que apartamento é aquele valor (R = mês em que ele está no painel) */
 function pelaFatura(p,R){if(p.tipo!=='enviado'||!/\bcopel\b/.test(chaveNome(p.nome)))return null;
  const v=cent(p.valor),ate=Date.parse(p.quando),lim=ate-75*864e5;
  const n=[...new Set(LINHAS.filter(x=>x.tipo==='fatura'&&cent(x.valor)===v&&Date.parse(x.quando)>=lim&&Date.parse(x.quando)<=ate).map(x=>x.ref))];
  if(n.length!==1)return null;
  const L=itens('c',R).filter(it=>(String(it.apNome).match(/\d+/)||[])[0]===n[0]&&/luz|energia/.test(semAcento(it.k)));
  return L.length===1?L[0]:null;}
+/* fatura de um apartamento que saiu do painel neste mês: é a última conta dele, do mês anterior */
+function faturaDeQuemSaiu(p,R){const ant=somaMes(R,-1),it=ant&&pelaFatura(p,ant);return it&&!vale(it,R)?it:null;}
 
 /* ---------- a decisão ---------- */
+/* o que ficaria de fora sem ninguém ver, mas é de um quarto ou despesa que saiu do painel neste mês com o mês anterior em aberto */
 function decidir(p){
+ const d=decidirMes(p);if(d.acao!=='fora'||(p.tipo!=='recebido'&&p.tipo!=='enviado'))return d;
+ const r=mesDe(p.quando),R={ano:r.ano,mes:r.mes},ant=somaMes(R,-1),mem=memoria(p,R);if(!ant||mem.fora)return d;
+ const t=p.tipo==='recebido'?'q':'c';
+ const L=itens(t,ant).filter(it=>!vale(it,R)&&aberto(cel(it.o,ant.mes,ant.ano))&&(mem.sairam.some(s=>mesmo(s,it))||(t==='q'&&quem(it,ant)&&bateNome(quem(it,ant),p.nome))));
+ return L.length?{acao:'conferir',motivo:nomeMes(ant)+' ficou em aberto',sug:L.length===1?L[0]:null,mes:chaveMes(ant),lista:L}:d;}
+function decidirMes(p){
  const r=mesDe(p.quando),R={ano:r.ano,mes:r.mes},v=cent(p.valor),mem=memoria(p,R);
  /* sug (já vem escolhido na tela) só com indício forte: nome, fatura ou escolha anterior */
  const duvida=(motivo,sug,lista,mes)=>({acao:'conferir',motivo,sug:sug||null,mes:chaveMes(mes||R),lista:lista||(sug?[sug]:[])});
- const daFatura=pelaFatura(p,R);
+ const daFatura=pelaFatura(p,R),saiu=faturaDeQuemSaiu(p,R);
+ if(saiu)return duvida('última luz de um apartamento que saiu do painel',saiu,null,somaMes(R,-1));
  if(mem.fora&&!daFatura&&!(p.tipo==='enviado'&&mem.destinos.length)){
   /* a pessoa disse que este nome não é dos apartamentos, mas nome e valor batem com um aluguel: pergunta em vez de esconder */
   const L=p.tipo==='recebido'?itens('q',R).filter(it=>quem(it,R)&&(bateNome(quem(it,R),p.nome)||mem.destinos.some(d=>mesmo(d,it)))&&cent(esperado(it,R))===v):[];
@@ -118,11 +132,12 @@ function decidir(p){
   const C=itens('c',R);let alvo=daFatura;
   if(!alvo&&mem.destinos.length){
    const L=mem.destinos,ig=L.filter(it=>cent(esperado(it,R))===v),iguais=mem.iguais;
-   if(!mem.descartou&&L.length===1)alvo=L[0];
+   /* a mesma empresa cobrava também de um apartamento que saiu: pode ser a última conta dele, então só o valor igual decide */
+   if(!mem.descartou&&L.length===1&&!mem.sairam.length)alvo=L[0];
    else if(mem.descartouValor){if(!iguais.length)return {acao:'fora'};}
    else if(iguais.length===1)alvo=iguais[0];
    else if(!iguais.length&&ig.length===1)alvo=ig[0];
-   if(!alvo&&!mem.descartou)return duvida('você já usou este nome em '+L.length+' despesas',null,L);
+   if(!alvo&&!mem.descartou)return duvida(mem.sairam.length?'este nome também pagava um apartamento que saiu':'você já usou este nome em '+L.length+' despesas',null,L);
    if(!alvo){
     /* a mesma empresa cobra de outros endereços: só pergunta enquanto faltar pagar alguma conta dela no mês */
     const falta=L.filter(it=>aberto(cel(it.o,R.mes,R.ano)));
@@ -241,8 +256,9 @@ function agir(id,f){return emFila(async()=>{AVISO='';let ok=false;
   if(ok===false){try{await carregar();}catch(e){}}
   renderKeep();if(ok)atualizar();});}
 const linha=id=>LINHAS.find(p=>p.id===id);
-function escolhaDe(p){const d=decidir(p),e=ESCOLHA[p.id]||{},s=p.destinos.length?null:d.sug||d.it;
- return {d,alvo:e.alvo!=null?e.alvo:s?[s.ap,s.t,s.i].join('|'):'',mes:e.mes||d.mes||chaveMes(mesDe(p.quando))};}
+function escolhaDe(p){const d=decidir(p),e=ESCOLHA[p.id]||{},s=p.destinos.length?null:d.sug||d.it,mes=e.mes||d.mes||chaveMes(mesDe(p.quando));
+ const alvo=e.alvo!=null?e.alvo:s?[s.ap,s.t,s.i].join('|'):'',it=itemDe(alvo);
+ return {d,alvo:it&&vale(it,lerMes(mes))?alvo:'',mes};}               /* trocou para um mês em que ele não está no painel: escolhe de novo */
 function itemDe(alvo){const [ap,t,i]=String(alvo).split('|'),a=DATA.find(x=>x.id===ap),o=a&&listaDe(a,t)[+i];
  return o?{ap,apNome:a.nome,t,k:nomeItem(o,t),i:+i,o}:null;}
 function escolher(id,campo,v){(ESCOLHA[id]=ESCOLHA[id]||{})[campo]=v;renderKeep();}
@@ -253,7 +269,7 @@ function confirmar(id){return agir(id,async p=>{const e=escolhaDe(p),it=itemDe(e
 function ignorar(id){return agir(id,async p=>{
  if(p.destinos.length)return mudar(p,{status:'baixado',auto:false});
  let ok=true;const n=chaveNome(p.nome);
- for(const x of LINHAS.filter(x=>x.status==='conferir'&&!x.destinos.length&&x.tipo===p.tipo&&chaveNome(x.nome)===n&&(x===p||!pelaFatura(x,mesDe(x.quando)))))
+ for(const x of LINHAS.filter(x=>x.status==='conferir'&&!x.destinos.length&&x.tipo===p.tipo&&chaveNome(x.nome)===n&&(x===p||!pelaFatura(x,mesDe(x.quando))&&!faturaDeQuemSaiu(x,mesDe(x.quando)))))
   ok=await mudar(x,{status:'fora',auto:false})&&ok;
  return ok;});}
 function trazer(id){ABERTO=VERMAIS=true;return agir(id,p=>mudar(p,{status:'conferir',auto:false}));}
@@ -293,8 +309,8 @@ function parado(){if(!LEITOR)return '';const ult=Date.parse(LEITOR.lido_em||LEIT
  if(!LEITOR.lido_em)return Date.now()-ult>36e5?'O leitor do Gmail ainda não mandou nada. Termine a instalação.':'';
  return Date.now()-ult>864e5?'O leitor do Gmail está parado desde '+quandoTxt(ult)+'.':'';}
 function opcoes(p,alvo,mesK){const t=p.tipo==='recebido'?'q':'c',r=lerMes(mesK);let h=`<option value="">${t==='q'?'Escolha o quarto…':'Escolha a despesa…'}</option>`;
- DATA.forEach(ap=>{if(!ativoNo(ap,r.ano))return;let g='';
-  listaDe(ap,t).forEach((o,i)=>{if(!ativoNo(o,r.ano))return;const it={ap:ap.id,t,k:nomeItem(o,t),i,o},c=cel(o,r.mes,r.ano),val=[ap.id,t,i].join('|');
+ DATA.forEach(ap=>{if(!ativoNo(ap,r.ano,r.mes))return;let g='';
+  listaDe(ap,t).forEach((o,i)=>{if(!ativoNo(o,r.ano,r.mes))return;const it={ap:ap.id,t,k:nomeItem(o,t),i,o},c=cel(o,r.mes,r.ano),val=[ap.id,t,i].join('|');
    const nome=t==='q'?(quem(it,r)||'vago')+' · '+o.quarto:o.nome;
    const sit=c.pago?(t==='q'?'já recebido':'já pago'):c.pg>0?'parcial':c.v?brl2(c.v):'';
    g+=`<option value="${esc(val)}"${val===alvo?' selected':''}>${esc(nome+(sit?' · '+sit:''))}</option>`;});

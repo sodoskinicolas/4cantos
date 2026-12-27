@@ -444,7 +444,8 @@ function moda(lista){ const c={}; let best=0,v=0; lista.forEach(x=>{ if(x>0){ c[
 /* anos do painel (index.html): 2026 em q.meses, 2027 em diante em q.anos["2027"]; ler/gravar por cel/celW */
 const A0=typeof ANO0!=='undefined'?ANO0:2026;
 const anoHoje=()=>typeof HOJE!=='undefined'?HOJE.ano:new Date().getFullYear();
-const ativo=(o,y)=>typeof ativoNo==='function'?ativoNo(o,y):true;
+/* ano atual: vale o mês de hoje (apartamento excluído de um mês em diante não aparece para contrato novo) */
+const ativo=(o,y)=>typeof ativoNo==='function'?ativoNo(o,y,typeof HOJE!=='undefined'&&y===HOJE.ano?HOJE.mes:undefined):true;
 const celLe=(o,m,y)=>typeof cel==='function'?cel(o,MESES[m],y):((y===A0&&o.meses&&o.meses[MESES[m]])||{v:0,pago:false});
 const celGrava=(o,m,y)=>typeof celW==='function'?celW(o,MESES[m],y):(o.meses[MESES[m]]=o.meses[MESES[m]]||{v:0,pago:false});
 /* quem mora no quarto no mês de referência menos um (mês anterior pode ser dezembro do ano anterior) */
@@ -840,7 +841,7 @@ function registrar(){
       const NOME='Devolução de caução';
       let linha=(ap.custos=ap.custos||[]).find(x=>x.nome===NOME);
       if(!linha){ const meses={}; MESES.forEach(m=>meses[m]={v:0,pago:false}); linha={nome:NOME,meses}; if(Y>A0) linha.ini=Y; ap.custos.push(linha); }
-      if(linha.ate!=null && +linha.ate<Y) delete linha.ate;          /* estava encerrada: volta a valer */
+      if((linha.ate!=null && +linha.ate<Y)||(linha.fim!=null && +linha.fim<mi)){ delete linha.ate; delete linha.fim; }   /* estava encerrada: volta a valer */
       if(linha.ini!=null && +linha.ini>Y) linha.ini=Y;
       const c=celGrava(linha,ref.m,Y);
       c.v=Math.round(((+c.v||0)+dev)*100)/100;
