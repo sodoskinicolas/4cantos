@@ -243,7 +243,7 @@ tr.cur td{background:var(--card2)}
  <button data-v="contrato"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 2.5-2 3.5 0s2 2 3.5 0"/></svg>Contrato</button>
 </nav>
 
-<script src="contrato.js?v=15"></script>
+<script src="contrato.js?v=16"></script>
 <script src="pix.js?v=4"></script>
 <script>/* sem o arquivo do Pix (falha de rede) o painel continua funcionando */
 window.Pix=window.Pix||{cartao:()=>'',selo:()=>'',resumo:()=>'',ligar(){},desligar(){},atualizar(){},mudou(){}};</script>
@@ -256,12 +256,13 @@ const KEY='4cantos2026';   /* nome antigo da gaveta do aparelho: continua o mesm
    Apartamentos, quartos e categorias de despesa são um cadastro só, que vale para todos os anos.
    Os valores de cada quarto/despesa ficam por ano:
      - 2026 continua em  item.meses = {JAN..DEZ}            (como sempre foi; a versão antiga lê só isso)
-     - 2027 em diante em item.anos  = {"2027": {JAN..DEZ}, …}
+     - os outros anos em item.anos  = {"2025": {JAN..DEZ}, "2027": {…}, …} (antes de 2026: histórico trazido da planilha,
+       com item.ini = primeiro ano; sem ini o item começa em 2026)
    A versão antiga do app mexe nos objetos no lugar e grava o JSON inteiro, então não apaga "anos".
    item.ini = primeiro ano em que aparece (criado em 2027 → 2027); item.ate = último ano (encerrado).
    item.fim = último mês em que aparece, contado desde jan/2026 (10 = nov/2026). Excluir em dezembro grava fim=10:
      os meses anteriores ficam para análise e os valores de dezembro em diante ficam guardados, só não contam.
-   Morador por período: q.hist[].m = mês contado desde jan/2026 (0..11 = 2026, 12 = jan/2027, …). */
+   Morador por período: q.hist[].m = mês contado desde jan/2026 (0..11 = 2026, 12 = jan/2027, -1 = dez/2025, …). */
 const ANO0=2026;
 const HOJE=(()=>{const d=new Date(),y=d.getFullYear();
  return y<ANO0?{ano:ANO0,mes:'JAN',mi:0}:{ano:y,mes:MESES[d.getMonth()],mi:d.getMonth()};})();
@@ -565,15 +566,17 @@ function ativoNo(o,ano,m){ ano=ano==null?ANO:ano;
 const mAbs=(ano,m)=>(ano-ANO0)*12+MESES.indexOf(m);
 /* anos com algum valor guardado no item */
 function anosDoItem(o){ const L=[]; if(o.meses)L.push(ANO0);
- if(o.anos&&typeof o.anos==='object')Object.keys(o.anos).forEach(k=>{const y=parseInt(k,10);if(y>ANO0)L.push(y);}); return L; }
+ if(o.anos&&typeof o.anos==='object')Object.keys(o.anos).forEach(k=>{const y=parseInt(k,10);if(y>1999&&y!==ANO0)L.push(y);}); return L; }
 function temValor(o,ano){ return Object.values(mesesDe(o,ano,false)).some(c=>c&&(c.v||c.pago||c.pg>0)); }
-/* anos da lista suspensa: de 2026 até o ano atual (ou o último com valor). Em dezembro já aparece o ano seguinte. */
+/* primeiro ano com lançamento (2026, ou antes se houver histórico) */
+function primeiroAno(){let min=ANO0;DATA.forEach(ap=>[...ap.quartos,...ap.custos].forEach(o=>anosDoItem(o).forEach(y=>{if(y<min&&temValor(o,y))min=y;})));return min;}
+/* anos da lista suspensa: do primeiro com lançamento até o ano atual (ou o último com valor). Em dezembro já aparece o ano seguinte. */
 function anosDisponiveis(){
  let max=Math.max(HOJE.ano+(HOJE.mes==='DEZ'?1:0),ANO);
  DATA.forEach(ap=>[...ap.quartos,...ap.custos].forEach(o=>anosDoItem(o).forEach(y=>{if(y>max&&temValor(o,y))max=y;})));
- const L=[];for(let y=ANO0;y<=max;y++)L.push(y);return L;
+ const L=[];for(let y=Math.min(primeiroAno(),ANO);y<=max;y++)L.push(y);return L;
 }
-function trocaAno(y){ y=parseInt(y,10); if(!(y>=ANO0)||y===ANO)return; ANO=y; FEITAS.clear(); OPEN={};EDIT={};DREOPEN={};
+function trocaAno(y){ y=parseInt(y,10); if(!(y>=primeiroAno())||y===ANO)return; ANO=y; FEITAS.clear(); OPEN={};EDIT={};DREOPEN={};
  if(DRESEL!=='TODOS'&&!DATA.some(a=>a.id===DRESEL&&ativoNo(a)))DRESEL='TODOS'; render(); }
 
 /* ---------- cálculos ---------- */
@@ -631,7 +634,7 @@ function vLanc(){
  let h=`<h2 class="sec">Baixas de ${NOMES[MES]}</h2>${Pix.cartao()}
   <button class="bigadd" onclick="addAp()">+  Adicionar apartamento</button>`;
  /* em janeiro repete dezembro do ano anterior */
- if(mi>0||ANO>ANO0) h+=`<button class="bigadd" style="background:var(--card2);border-color:var(--line);color:var(--tx)" onclick="repetirMes()">↻  Repetir valores de ${mi>0?NOMES[MESES[mi-1]]:'Dezembro de '+(ANO-1)}</button>`;
+ if(mi>0||ANO>primeiroAno()) h+=`<button class="bigadd" style="background:var(--card2);border-color:var(--line);color:var(--tx)" onclick="repetirMes()">↻  Repetir valores de ${mi>0?NOMES[MESES[mi-1]]:'Dezembro de '+(ANO-1)}</button>`;
  DATA.forEach((ap,ai)=>{
   if(!ativoNo(ap,ANO,MES))return;
   const s=apStats(ap,MES), aberto=!!OPEN[ai], editando=!!EDIT[ai];
@@ -735,7 +738,7 @@ function desfazPend(k){const f=FEITAS.get(k);if(!f)return;const p=f.p;
 function clr(t,ai,i){const o=t==='q'?DATA[ai].quartos[i]:DATA[ai].custos[i];
  mesesDe(o,ANO,true)[MES]={v:0,pago:false,pg:0};save();Pix.mudou(t,ai,i);renderKeep();}
 /* copia o mês anterior nos campos vazios; em janeiro, copia dezembro do ano anterior */
-function repetirMes(){const mi=MESES.indexOf(MES);if(mi<=0&&ANO<=ANO0)return;
+function repetirMes(){const mi=MESES.indexOf(MES);if(mi<=0&&ANO<=primeiroAno())return;
  const prev=mi>0?MESES[mi-1]:'DEZ', anoPrev=mi>0?ANO:ANO-1;
  let n=0;
  const copia=o=>{if(!ativoNo(o,ANO,MES))return;const pv=cel(o,prev,anoPrev),c=cel(o,MES);
@@ -760,15 +763,15 @@ function setInq(ai,qi,v){const q=DATA[ai].quartos[qi];q.inquilino=v.trim();
  if(q.hist&&q.hist.length)q.hist[q.hist.length-1].nome=q.inquilino;save();render();}
 function setQNome(ai,qi,v){DATA[ai].quartos[qi].quarto=v.trim()||('Quarto '+(qi+1));save();render();}
 function setCNome(ai,ci,v){DATA[ai].custos[ci].nome=v.trim()||DATA[ai].custos[ci].nome;save();render();}
-/* criado em 2027 ou depois: ganha ini (não aparece nos anos anteriores). "meses" (2026) sempre existe,
+/* criado olhando outro ano que não 2026: ganha ini (não aparece nos anos anteriores). "meses" (2026) sempre existe,
    porque a versão antiga do app lê q.meses direto. */
-function novoItem(o){o.meses=blank();if(ANO>ANO0){o.ini=ANO;o.anos={[String(ANO)]:blank()};}return o;}
+function novoItem(o){o.meses=blank();if(ANO!==ANO0){o.ini=ANO;o.anos={[String(ANO)]:blank()};}return o;}
 function addQ(ai){const n=DATA[ai].quartos.filter(q=>ativoNo(q,ANO,MES)).length;
  DATA[ai].quartos.push(novoItem({quarto:'Quarto '+String(n+1).padStart(2,'0'),inquilino:''}));save();render();}
 /* excluir vale do mês escolhido em diante: o que tem valor em meses anteriores só encerra (fim = mês anterior) e o
    histórico fica para análise; o que não tem nada antes é apagado de vez */
 function valores(o){const L=[];anosDoItem(o).forEach(y=>MESES.forEach(m=>{const c=cel(o,m,y);if(c.v||c.pago||c.pg>0)L.push({n:mAbs(y,m),c});}));return L;}
-const mesTxt=n=>NOMES[MESES[n%12]]+' de '+(ANO0+Math.floor(n/12));
+const mesTxt=n=>NOMES[MESES[(n%12+12)%12]]+' de '+(ANO0+Math.floor(n/12));
 function temAntes(o){const n=mAbs(ANO,MES);return valores(o).some(x=>x.n<n);}
 const apTemAntes=ap=>[...ap.quartos,...ap.custos].some(temAntes);
 /* ate (ano) vai junto: é o que a consulta do banco e a versão antiga do app entendem */
@@ -792,7 +795,7 @@ function addAp(){
  const n=prompt('Nome do apartamento (ex.: 105 - Marieta):','');
  if(!n||!n.trim())return;
  const q=parseInt(prompt('Quantos quartos?','5')||'5',10)||5;
- const ap={id:'ap'+Date.now(),nome:n.trim(),quartos:[],custos:[]};if(ANO>ANO0)ap.ini=ANO;
+ const ap={id:'ap'+Date.now(),nome:n.trim(),quartos:[],custos:[]};if(ANO!==ANO0)ap.ini=ANO;
  for(let i=0;i<q;i++)ap.quartos.push(novoItem({quarto:'Quarto '+String(i+1).padStart(2,'0'),inquilino:''}));
  ['Aluguel','Condominio','Luz','Internet','Reformas'].forEach(c=>ap.custos.push(novoItem({nome:c})));
  DATA.push(ap);OPEN[DATA.length-1]=true;EDIT[DATA.length-1]=true;save();render();
@@ -879,9 +882,9 @@ function vFluxo(){
  h+=`<tr class="tot"><td>Total</td><td class="g">${num(ativos.reduce((s,r)=>s+r.recPg,0))}</td>
   <td class="r">${num(ativos.reduce((s,r)=>s+r.cusPg,0))}</td><td class="${acc>=0?'g':'r'}">${num(acc)}</td><td></td></tr></table></div>
   <div class="tfoot">valores em R$</div></div>`;
- /* pendências de 2026 até o mês escolhido: o que ficou sem pagar em dezembro de 2026 aparece em 2027 como atrasado */
+ /* pendências do primeiro ano até o mês escolhido: o que ficou sem pagar em dezembro de 2026 aparece em 2027 como atrasado */
  const pend=[], ate=mAbs(ANO,MES);
- for(let ano=ANO0;ano<=ANO;ano++) DATA.forEach((ap,ai)=>{MESES.forEach(m=>{if(mAbs(ano,m)>ate||!ativoNo(ap,ano,m))return;
+ for(let ano=primeiroAno();ano<=ANO;ano++) DATA.forEach((ap,ai)=>{MESES.forEach(m=>{if(mAbs(ano,m)>ate||!ativoNo(ap,ano,m))return;
   ap.quartos.forEach((q,qi)=>{if(!ativoNo(q,ano,m))return;const c=cel(q,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'q',ai,i:qi,k:pendKey('q',ai,qi,m,ano),rec:true,ap:ap.nome,m,ano,n:nomeNoMes(q,m,ano)||q.quarto,v:falta});});
   ap.custos.forEach((x,ci)=>{if(!ativoNo(x,ano,m))return;const c=cel(x,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'c',ai,i:ci,k:pendKey('c',ai,ci,m,ano),rec:false,ap:ap.nome,m,ano,n:x.nome,v:falta});});});});
  /* baixas feitas agora continuam na lista (verdes, com "desfazer") até trocar de aba ou recarregar */
