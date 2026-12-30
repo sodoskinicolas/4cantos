@@ -43,7 +43,7 @@ const PAINEL=()=>({aps:[
   if(u==='/'&&srv.troca){r.setHeader('content-type','text/html; charset=utf-8');return r.end(srv.troca(fs.readFileSync(f,'utf8')));}
   if(u==='/pix.js'&&srv.semPix){r.statusCode=404;return r.end();}
   if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end();}
-  r.setHeader('content-type',{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'}[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));});
+  r.setHeader('content-type',{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.css':'text/css; charset=utf-8','.webp':'image/webp'}[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));const URL0='http://127.0.0.1:'+srv.address().port+'/';
  const perfil=fs.mkdtempSync(path.join(os.tmpdir(),'4cantos-')),chrome=spawn(acharChrome(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+perfil,'--no-first-run','--disable-gpu','--hide-scrollbars','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','about:blank'],{stdio:['ignore','ignore','pipe']});
  let ws;const fim=cod=>{try{ws.close();}catch(e){}chrome.kill();srv.close();setTimeout(()=>{fs.rmSync(perfil,{recursive:true,force:true,maxRetries:5});process.exit(cod);},400);};
@@ -190,7 +190,7 @@ const PAINEL=()=>({aps:[
   await escolheQuarto(1,0);assert.equal(await js("document.getElementById('ct_end').value"),'','prédio diferente');});
  await teste('o site publica só os arquivos do app, e nenhum tem CPF, nascimento ou CEP de verdade',async()=>{const pasta=fs.mkdtempSync(path.join(os.tmpdir(),'4cantos-site-'));try{
   fs.readdirSync(raiz).filter(f=>fs.statSync(path.join(raiz,f)).isFile()).forEach(f=>fs.copyFileSync(path.join(raiz,f),path.join(pasta,f)));execFileSync('sh',[path.join(pasta,'publicar.sh')]);
-  const site=path.join(pasta,'site'),tem=fs.readdirSync(site).sort();assert.deepEqual(tem,['contrato.js','icon-192.png','icon-512.png','index.html','manifest.json','pix.js','supabase.js']);
+  const site=path.join(pasta,'site'),tem=fs.readdirSync(site).sort();assert.deepEqual(tem,['contrato.js','fundo-largo.webp','fundo.webp','icon-192.png','icon-512.png','index.html','manifest.json','pix.js','supabase.js','visual.css']);
   const le=f=>fs.readFileSync(path.join(site,f),'utf8'),usa=[...le('index.html').matchAll(/(?:src|href)="([^"#:?$]+)(?:\?[^"]*)?"/g)].map(m=>m[1]).concat(JSON.parse(le('manifest.json')).icons.map(i=>i.src.replace(/^\.?\//,'')));assert(usa.length>5);usa.forEach(f=>assert(tem.includes(f.replace(/^\.?\//,'')),'falta publicar '+f));
   tem.filter(f=>/\.(js|html|json)$/.test(f)).forEach(f=>{const x=le(f),acha=(re,ok)=>assert.deepEqual((x.match(re)||[]).filter(v=>!ok.includes(v)),[],f);
    acha(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g,['000.000.000-00']);acha(/\b\d{2}\/\d{2}\/(?:19\d\d|200\d)\b/g,[]);acha(/\b\d{2}\.?\d{3}-\d{3}\b/g,['00.000-000']);});

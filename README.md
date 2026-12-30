@@ -52,6 +52,7 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 | Arquivo | Função |
 |---|---|
 | `index.html` | O painel inteiro: interface, cálculos e sincronização |
+| `visual.css`, `fundo*.webp` | O visual (vidro sobre a cidade ao entardecer), por cima do estilo do `index.html`. Tirar o `<link>` volta ao antigo |
 | `contrato.js` | Aba **Contrato**: lê os documentos do morador, preenche o contrato padrão de sublocação e gera Word/PDF |
 | `pix.js` | Cartão **Pix por e-mail** da aba Lançar: decide onde cada Pix dá baixa |
 | `leitor/` | Leitor do Gmail (Google Apps Script) que manda os avisos de Pix para o banco |

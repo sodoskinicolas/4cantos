@@ -1,0 +1,124 @@
+/* VISUAL: vidro sobre a cidade ao entardecer. Para voltar ao visual antigo, tire o <link> deste arquivo do index.html.
+   Só aparência: nenhuma regra daqui muda cálculo, texto ou ordem das coisas na tela.
+   O "body" na frente das regras da aba Contrato é preciso: o contrato.js põe o próprio <style> depois deste arquivo. */
+:root{
+ --noite:#02182c;                              /* azul-noite do fundo */
+ --bg:#02182c;
+ --card:rgba(132,166,196,.20); --card2:rgba(255,255,255,.10); --line:rgba(214,232,248,.20);
+ --tx:#ffffff; --mut:#d3e1ee;
+ --grn:#7cebbf; --red:#ffbdb7; --amb:#ffc08a;
+ --blu:#f0cd8d;                                /* cor de ação: dourado claro (era azul) */
+ --ouro:#e9c27d; --tinta:#14202b;              /* preenchimento dourado e o texto escuro em cima dele */
+ --campo:rgba(2,18,33,.42);                    /* campo de digitar: mais escuro que o vidro */
+ --borda:rgba(255,255,255,.34);
+ --vidro:linear-gradient(180deg,rgba(150,185,215,.20),rgba(120,155,185,.13)),rgba(6,32,54,.54);
+ --desfoque:blur(22px) saturate(1.6) brightness(.74);
+}
+html{background:var(--noite)}
+body{background:transparent}
+/* a foto fica parada e o conteúdo passa por cima (background-attachment:fixed não funciona no iPhone) */
+body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;height:100vh;height:100lvh;
+ background:linear-gradient(180deg,rgba(2,24,44,.12),rgba(2,24,44,.34) 45%,rgba(2,24,44,.30)),url(fundo.webp) center top/cover no-repeat var(--noite)}
+@media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(2,24,44,.12),rgba(2,24,44,.34) 45%,rgba(2,24,44,.30)),url(fundo-largo.webp)}}
+.wrap{padding:0 15px}
+
+/* ---- vidro ---- */
+.card,.kpi,body #v-contrato .ct-card{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
+ border:1px solid var(--borda);border-color:rgba(255,255,255,.42) var(--borda) rgba(255,255,255,.26);border-radius:24px}
+.card,body #v-contrato .ct-card{margin-bottom:14px}
+.kpis{gap:12px}.kpi{border-radius:20px;padding:14px 16px}
+header,nav{background:linear-gradient(180deg,rgba(120,155,190,.16),rgba(90,125,160,.10)),rgba(3,28,50,.95);   /* fechado: letra passando por baixo não pode aparecer */
+ -webkit-backdrop-filter:blur(22px) saturate(1.5) brightness(.75);backdrop-filter:blur(22px) saturate(1.5) brightness(.75)}
+header{border-bottom:1px solid rgba(255,255,255,.18)}nav{border-top:1px solid rgba(255,255,255,.36)}
+.hd{padding:10px 15px 6px}.months{padding:4px 15px 12px}
+.hd h1{font-size:20px}
+
+/* ---- número principal solto sobre a foto, como no modelo ---- */
+.kpi.big{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;padding:4px 2px 8px}
+.kpi.big .l{font-size:15px;font-weight:500;text-transform:none;letter-spacing:0;color:#e3edf7}
+.kpi.big .v{font-size:min(60px,15vw);line-height:1.08;letter-spacing:-.04em;margin-top:2px}
+.kpi.big .v.g{color:#fff}
+.kpi.big .s{font-size:14px;margin-top:4px;color:#e3edf7}
+.kpi .v{font-size:21px}.kpi .l{letter-spacing:.09em}.kpi .s{font-size:12px}
+
+/* ---- textos ---- */
+h2.sec{color:#eef5fc;letter-spacing:.14em;margin:22px 2px 10px;text-shadow:0 1px 2px rgba(2,20,36,.9),0 0 12px rgba(2,20,36,.75)}
+.note{color:#e3edf7;font-size:12px;background:rgba(3,24,42,.62);border-radius:18px;padding:12px 14px;margin:14px 0 0}
+.aphd .rt{flex:0 0 auto}.aphd .rt .v{white-space:nowrap}
+.aphd .sub,.row .d{font-size:12px}
+.val::placeholder,body #v-contrato input::placeholder{color:#a9bccd}
+.b{color:#b5d6f7}
+.row.done{opacity:.8}
+.mchip.fut{opacity:.62}
+
+/* ---- botões ---- */
+.mchip,.seg button,.bigadd,.tools button,.linkbt{border-radius:999px}
+.mchip{color:#e3edf7;border-color:rgba(255,255,255,.26)}
+.mchip.on,.seg button.on,body #v-contrato .ct-chip[aria-pressed=true],body #v-contrato .ct-seg button[aria-pressed=true]{
+ background:var(--ouro);border-color:rgba(255,255,255,.5);color:var(--tinta)}
+.seg button,.tools button,.bigadd,.bigadd.pxligar,.bigadd.recup,body #v-contrato .ct-limpar{background:var(--vidro);border:1px solid var(--borda);
+ -webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
+.seg button.on{background:var(--ouro)}
+.seg button,.tools button{color:#eef5fc}
+.bigadd{color:var(--blu)}
+.linkbt{color:#e3edf7}
+.pill,.iconbt,.clr,.del,.pxb button{border-radius:999px}
+.pill{color:#eef5fc;border-color:rgba(255,255,255,.28)}
+.pill.ok{background:rgba(16,78,70,.80);border-color:rgba(124,235,191,.5);color:var(--grn)}
+.pill.ko{background:rgba(88,40,50,.80);border-color:rgba(255,179,173,.45);color:var(--red)}
+.pill.pa,.pill.ar{background:rgba(86,56,38,.80);border-color:rgba(255,192,138,.5);color:var(--amb)}
+.pill.ap{background:rgba(88,40,50,.80);border-color:rgba(255,179,173,.45)}
+.iconbt.on,.pxb button.ok{background:rgba(74,62,42,.80);border-color:rgba(240,205,141,.55)}
+.iconbt,.pxb button{color:#eef5fc;border-color:rgba(255,255,255,.26)}
+.pxb button.ok,.iconbt.on{color:var(--blu)}
+.addbt{background:rgba(255,255,255,.06)}
+/* selos e avisos coloridos: mesma base escura */
+.vbadge.ok,body #v-contrato .ct-tag,body #v-contrato .ct-st.ok,body #v-contrato .ct-pronto,body #v-contrato .ct-alerts li.ok{background:rgba(16,78,70,.80)}
+.vbadge.ko,body #v-contrato .ct-tag.ko,body #v-contrato .ct-st.ko,body #v-contrato .ct-falta,body #v-contrato .ct-alerts li.ko{background:rgba(88,40,50,.80)}
+body #v-contrato .ct-alerts li:not(.ok):not(.ko),body #v-contrato .ct-caulanc{background:rgba(86,56,38,.80)}
+nav button{color:#d3e1ee;font-size:11px}nav button.on{color:var(--blu)}
+
+.val{width:110px;padding:8px 7px}                                /* devolve ao nome do morador o espaço da margem maior */
+
+/* ---- campos, faixas e tabelas ---- */
+.val,.txt,.anosel,.pxe select,.ovl input,body #v-contrato input:not([type=checkbox]),body #v-contrato select,body #v-contrato textarea#ct_msg,body #v-contrato .ct-msg textarea{
+ background-color:var(--campo);border-color:rgba(255,255,255,.24);border-radius:12px}
+.anosel{border-radius:999px;padding-left:12px}
+.anosel.outro{border-color:rgba(255,192,138,.7)}
+select option,select optgroup{background:#12304a;color:#fff}      /* lista aberta no computador */
+.sub-h,.pgh{background:rgba(255,255,255,.07)}
+tr.cur td{background:rgba(255,255,255,.10)}
+.dtl .dr{border-bottom-color:rgba(214,232,248,.14)}
+.bar,.bar i{border-radius:99px}.bar{background:rgba(2,18,33,.45)}
+.chart div u,.legend .lr{background:#f79a92}
+
+/* ---- janelas (entrar, Pix) ---- */
+.ovl{background:linear-gradient(rgba(2,24,44,.25),rgba(2,24,44,.45)),url(fundo.webp) center top/cover no-repeat var(--noite)}
+@media (min-aspect-ratio:1/1){.ovl{background-image:linear-gradient(rgba(2,24,44,.25),rgba(2,24,44,.45)),url(fundo-largo.webp)}}
+.ovl .box{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);border:1px solid var(--borda);border-radius:28px;padding:24px 20px}
+.ovl button{background:var(--ouro);color:var(--tinta);border-radius:999px}
+.ovl button.gh{background:rgba(255,255,255,.08);color:#eef5fc;border-color:rgba(255,255,255,.26)}
+.ovl .vs div{background:rgba(255,255,255,.08);border-radius:16px}
+
+/* ---- aba Contrato ---- */
+body #v-contrato .ct-card{padding:16px}body #v-contrato .ct-card.ct-and{padding:0}
+body #v-contrato .ct-chip,body #v-contrato .ct-limpar{border-radius:999px;color:#eef5fc}
+body #v-contrato .ct-chip{padding:10px 15px;border-color:rgba(255,255,255,.26)}
+body #v-contrato .ct-chip[aria-pressed=true]{color:var(--tinta)}
+body #v-contrato .ct-seg{border-radius:999px;border-color:rgba(255,255,255,.28)}
+body #v-contrato .ct-seg button{color:#eef5fc}
+body #v-contrato .ct-seg button[aria-pressed=true],body #v-contrato .ct-caulanc .ct-seg button[aria-pressed=true]{background:var(--ouro);color:var(--tinta)}
+body #v-contrato .ct-btn{border-radius:999px;background:rgba(233,194,125,.16);border-color:rgba(240,205,141,.55)}
+body #v-contrato .ct-btn.pri{background:var(--ouro);border-color:rgba(255,255,255,.45);color:var(--tinta)}
+body #v-contrato .ct-btn.gh{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.28)}
+body #v-contrato .ct-btn:disabled{opacity:.55}
+body #v-contrato .ct-drop{border-color:rgba(255,255,255,.34);border-radius:18px}
+body #v-contrato .ct-zbtns a,body #v-contrato .ct-zbtns button{border-radius:999px;background:rgba(233,194,125,.16);border-color:rgba(240,205,141,.55)}
+body #v-contrato .ct-zbtns .wa{background:#25d366;border-color:#25d366;color:#06240f}
+body #v-contrato .ct-zbtns .ok{background:rgba(16,78,70,.80);border-color:rgba(124,235,191,.5);color:var(--grn)}
+body #v-contrato .ct-zchip.ab{color:#ffd9a0}body #v-contrato .ct-zchip.ok{color:var(--grn)}body #v-contrato .ct-zchip.no{color:var(--red)}
+body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:999px}
+@media (min-width:1100px){body #v-contrato .ct-prev .ct-paperwrap{background:rgba(2,18,33,.45);border-radius:14px}}
+
+/* quem pede menos transparência no aparelho recebe o cartão quase opaco */
+@media (prefers-reduced-transparency:reduce){:root{--vidro:rgba(12,40,62,.96);--desfoque:none}header,nav{background:#0a2740}}

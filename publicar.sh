@@ -5,4 +5,4 @@ set -e
 cd "$(dirname "$0")"
 rm -rf site
 mkdir site
-cp index.html contrato.js pix.js supabase.js manifest.json icon-192.png icon-512.png site/
+cp index.html visual.css fundo.webp fundo-largo.webp contrato.js pix.js supabase.js manifest.json icon-192.png icon-512.png site/
