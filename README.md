@@ -52,7 +52,7 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 | Arquivo | Função |
 |---|---|
 | `index.html` | O painel inteiro: interface, cálculos e sincronização |
-| `visual.css`, `fundo*.webp` | O visual (vidro sobre a cidade ao entardecer), por cima do estilo do `index.html`. Tirar o `<link>` volta ao antigo |
+| `visual.css`, `fundo*.webp` | O visual (vidro sobre a cidade ao entardecer), por cima do estilo do `index.html` |
 | `contrato.js` | Aba **Contrato**: lê os documentos do morador, preenche o contrato padrão de sublocação e gera Word/PDF |
 | `pix.js` | Cartão **Pix por e-mail** da aba Lançar: decide onde cada Pix dá baixa |
 | `leitor/` | Leitor do Gmail (Google Apps Script) que manda os avisos de Pix para o banco |
@@ -64,7 +64,7 @@ No celular, use *Adicionar à tela de início* para o painel abrir como aplicati
 
 ## Anos (virada de 2026 para 2027)
 
-O painel abre no ano e no mês de hoje; a lista no cabeçalho troca o ano (2026 continua consultável;
+O painel abre no ano e no mês de hoje; as setas andam de mês em mês e tocar no nome do mês abre a escolha de mês e ano (2026 continua consultável;
 em dezembro já aparece o ano seguinte). Apartamentos, quartos e categorias de despesa são um cadastro
 só, que vale para todos os anos; os valores ficam por ano em cada quarto/despesa:
 
@@ -127,7 +127,7 @@ O repositório e o site são públicos: esses dados nunca voltam para o código,
 Cada usuário tem uma linha na tabela `quatrocantos.painel`, com todo o histórico num campo `jsonb`.
 As políticas de RLS garantem que só o dono lê e grava a própria linha. O painel mantém
 uma cópia local, então continua funcionando sem internet e sincroniza ao reconectar.
-O botão **Backup** na aba Resumo exporta tudo num arquivo `.json`.
+**Fazer backup**, nos três pontinhos do alto, exporta tudo num arquivo `.json`.
 
 O repositório é público: nome de morador e valor de verdade nunca entram em código, teste ou commit. O `SEED` do
 `index.html` (o que aparece num aparelho novo, antes de entrar) é inventado; o exemplo antigo é reconhecido só pelo

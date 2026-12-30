@@ -412,20 +412,26 @@ const CSS=`
 #v-contrato textarea#ct_msg{width:100%;box-sizing:border-box;min-height:180px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font:500 15px/1.45 inherit;font-family:inherit;padding:10px;resize:vertical}
 #v-contrato textarea#ct_msg:focus{outline:0;border-color:var(--blu)}
 #v-contrato .ct-and{padding:0}
-#v-contrato .ct-and summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px;font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);font-weight:700}
+#v-contrato .ct-and summary,#v-contrato .ct-prevb{list-style:none;cursor:pointer;display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:12px 16px;font-family:inherit;font-size:16px;font-weight:700;line-height:1.25;color:var(--tx);background:none;border:0;text-align:left}
 #v-contrato .ct-and summary::-webkit-details-marker{display:none}
-#v-contrato .ct-and summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-left:auto;transition:transform .2s}
-#v-contrato .ct-and[open] summary::after{transform:rotate(-135deg)}
-#v-contrato .ct-and summary small{text-transform:none;letter-spacing:0;font-weight:700;color:var(--amb)}
+#v-contrato .ct-and summary b{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--card2);font-size:14px}
+#v-contrato .ct-and summary span{min-width:0}
+#v-contrato .ct-prevb>span:first-child{flex:1}#v-contrato .ct-prevb small{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin-top:2px}
+#v-contrato .ct-prev{padding:0}#v-contrato .ct-prev .ct-paperwrap{margin:0 14px}#v-contrato .ct-prev .ct-leg{padding:0 16px 14px}
+@media (max-width:1099px){#v-contrato .ct-prev:not(.aberta) .ct-paperwrap,#v-contrato .ct-prev:not(.aberta) .ct-leg{display:none}}
+#v-contrato .ct-and summary::after,#v-contrato .ct-prevb::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);flex:0 0 auto;margin:-4px 2px 0 0;transition:transform .2s}
+#v-contrato .ct-and[open] summary::after,#v-contrato .ct-prev.aberta .ct-prevb::after{transform:rotate(-135deg);margin-top:4px}
+#v-contrato .ct-and summary small{margin-left:auto;flex:0 0 auto;font-size:12.5px;font-weight:600;color:var(--amb)}#v-contrato .ct-and summary small.nd{color:var(--mut)}
 #v-contrato .ct-and .ct-zlista,#v-contrato .ct-subc{padding:0 14px 14px}
 #v-contrato .ct-and summary small.ok{color:var(--grn)}
 #v-contrato .ct-subc input,#v-contrato .ct-subc select{font-size:16px}   /* menor que 16 o iPhone dá zoom ao tocar */
 #v-contrato .ct-limparfim{display:block;margin:4px auto 10px;padding:12px 8px;color:var(--mut);text-decoration:underline;font-weight:600}
 /* computador: etapas à esquerda e a folha do contrato fixa à direita */
 @media (min-width:1100px){
-  #v-contrato .ct-lay{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:22px;align-items:start}
+  #v-contrato .ct-lay{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:22px;align-items:start;grid-template-rows:repeat(14,auto) 1fr}
   #v-contrato .ct-lay>*{grid-column:1}
-  #v-contrato .ct-lay>.ct-prev{grid-column:2;grid-row:1/span 40;position:sticky;top:var(--ct-topo,72px);margin-top:14px;display:flex;flex-direction:column;max-height:calc(100vh - var(--ct-topo,72px) - 96px);margin-bottom:0}
+  #v-contrato .ct-lay>.ct-prev{grid-column:2;grid-row:1/-1;position:sticky;top:var(--ct-topo,72px);margin-top:14px;display:flex;flex-direction:column;max-height:calc(100vh - var(--ct-topo,72px) - 96px);margin-bottom:0}
+  #v-contrato .ct-prevb{cursor:default}#v-contrato .ct-prevb::after{display:none}
   #v-contrato .ct-prev .ct-paperwrap{max-height:none;flex:1 1 auto;min-height:0;background:#2a3040;padding:18px}
   #v-contrato .ct-prev .ct-paper{max-width:680px;margin:0 auto;padding:44px 48px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);border-radius:3px}
 }
@@ -498,7 +504,7 @@ function html(){
   <p class="ct-hint ct-erro" id="ct_suberro" role="alert" hidden></p>
   <button type="button" class="ct-btn pri" id="ct_subsalvar">Salvar meus dados</button>
 </div></details>
-<div class="ct-card"><div class="ct-h"><b>1</b>Documentos do morador</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et" id="ct_e1"><summary><b>1</b><span>Documentos do morador</span><small id="ct_s1"></small></summary><div class="ct-stack ct-subc">
   <label class="ct-drop" for="ct_arq"><b>Escolher fotos ou PDFs</b><span>RG, CNH, CPF, certidão. Pode tirar foto na hora.</span>
     <input type="file" id="ct_arq" multiple accept="image/*,application/pdf"></label>
   <div class="ct-thumbs" id="ct_thumbs"></div>
@@ -513,9 +519,10 @@ function html(){
     <button type="button" class="ct-link" id="ct_keydel" hidden>Apagar a chave deste aparelho</button>
   </div>
   <button type="button" class="ct-link" id="ct_cfg">Configurar leitura automática</button>
-</div></div>
+</div></details>
 
-<div class="ct-card"><div class="ct-h"><b>2</b>Dados do morador<small>confira antes de gerar</small></div><div class="ct-grid">
+<details class="ct-card ct-and ct-et" id="ct_e2"><summary><b>2</b><span>Dados do morador</span><small id="ct_s2"></small></summary><div class="ct-grid ct-subc">
+  <p class="ct-hint ct-full">Confira antes de gerar.</p>
   <div class="ct-f ct-full"><label for="ct_nome">Nome completo</label><input id="ct_nome" data-k="nome" autocapitalize="characters"></div>
   <div class="ct-f"><span class="ct-lbl">Sexo</span><div class="ct-seg" id="ct_sexo"><button type="button" data-v="M" aria-pressed="true">Masc.</button><button type="button" data-v="F" aria-pressed="false">Fem.</button></div></div>
   <div class="ct-f"><label for="ct_estadoCivil">Estado civil</label><select id="ct_estadoCivil" data-k="estadoCivil"><option value="solteiro">Solteiro(a)</option><option value="casado">Casado(a)</option><option value="divorciado">Divorciado(a)</option><option value="viúvo">Viúvo(a)</option><option value="união estável">União estável</option></select></div>
@@ -528,15 +535,15 @@ function html(){
   <div class="ct-f ct-full"><label for="ct_cpf">CPF <span id="ct_tCpf"></span></label><input id="ct_cpf" data-k="cpf" class="ct-num" inputmode="numeric" placeholder="000.000.000-00"></div>
   <div class="ct-f ct-full"><label for="ct_mae">Nome da mãe</label><input id="ct_mae" data-k="mae" autocapitalize="characters"></div>
   <div class="ct-f ct-full"><label for="ct_pai">Nome do pai (opcional)</label><input id="ct_pai" data-k="pai" autocapitalize="characters"></div>
-</div></div>
+</div></details>
 
-<div class="ct-card"><div class="ct-h"><b>3</b>Onde vai morar</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et" id="ct_e3"><summary><b>3</b><span>Onde vai morar</span><small id="ct_s3"></small></summary><div class="ct-stack ct-subc">
   <div class="ct-chips" id="ct_aps"></div>
   <div class="ct-f"><span class="ct-lbl">Quarto</span><div class="ct-chips" id="ct_quartos"></div></div>
   <div class="ct-f"><label for="ct_end">Endereço do prédio (rua e número)</label><input id="ct_end" placeholder="Rua das Flores, 100"><p class="ct-hint" id="ct_endhint"></p></div>
-</div></div>
+</div></details>
 
-<div class="ct-card"><div class="ct-h"><b>4</b>Valores e pagamento</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et" id="ct_e4"><summary><b>4</b><span>Valores e pagamento</span><small id="ct_s4"></small></summary><div class="ct-stack ct-subc">
   <div class="ct-grid">
     <div class="ct-f"><label for="ct_aluguel">Aluguel mensal (R$)</label><input id="ct_aluguel" data-k="aluguel" class="ct-num" type="number" inputmode="decimal" min="0" step="10"></div>
     <div class="ct-f"><span class="ct-lbl">Vence todo dia</span><div class="ct-chips" id="ct_venc"></div><input id="ct_vencOutro" class="ct-num" type="number" inputmode="numeric" min="1" max="31" hidden aria-label="Dia do vencimento"></div>
@@ -564,9 +571,9 @@ function html(){
     <div class="ct-f"><label for="ct_caucao2Data">2ª parcela em</label><input id="ct_caucao2Data" data-k="caucao2Data" type="date"></div>
   </div>
   <p class="ct-hint" id="ct_cauhint" hidden></p>
-</div></div>
+</div></details>
 
-<div class="ct-card"><div class="ct-h"><b>5</b>Prazo e assinatura</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et" id="ct_e5"><summary><b>5</b><span>Prazo e assinatura</span><small id="ct_s5"></small></summary><div class="ct-stack ct-subc">
   <div class="ct-chips" id="ct_mesesChips"></div>
   <div class="ct-grid c3">
     <div class="ct-f"><label for="ct_inicio">Início</label><input id="ct_inicio" data-k="inicio" type="date"></div>
@@ -577,14 +584,14 @@ function html(){
   <label class="ct-check"><input type="checkbox" id="ct_clausulaCurso" data-k="clausulaCurso" checked>Incluir a exceção a5 da multa (curso)</label>
   <div class="ct-f" id="ct_fcurso"><label for="ct_textoCurso">Texto da exceção a5</label><input id="ct_textoCurso" data-k="textoCurso" value="Encerre o curso acima de 10 meses e antes de 12 meses"></div>
   <div class="ct-f"><label for="ct_titulo">Título</label><select id="ct_titulo" data-k="titulo"><option>CONTRATO DE SUBLOCAÇÃO DE QUARTO RESIDENCIAL</option><option>CONTRATO DE DIVISÃO DE APARTAMENTO RESIDENCIAL</option></select></div>
-</div></div>
+</div></details>
 
-<div class="ct-card ct-prev"><div class="ct-h">Prévia do contrato<span class="ct-st" id="ct_prevst"></span><small id="ct_resumo"></small></div>
+<div class="ct-card ct-prev" id="ct_prev"><button type="button" class="ct-prevb" id="ct_prevb" aria-expanded="false"><span>Prévia do contrato<small id="ct_resumo"></small></span><span class="ct-st" id="ct_prevst"></span></button>
   <div class="ct-paperwrap"><article class="ct-paper" id="ct_sheet" aria-label="Prévia do contrato"></article></div>
   <p class="ct-leg"><span><i class="f"></i>preenchido</span><span><i class="m"></i>falta preencher</span></p>
 </div>
 
-<div class="ct-card ct-gerar"><div class="ct-h"><b>6</b>Gerar e mandar para assinar</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et ct-gerar" id="ct_e6"><summary><b>6</b><span>Gerar e mandar para assinar</span><small id="ct_s6"></small></summary><div class="ct-stack ct-subc">
   <div id="ct_estado" aria-live="polite"></div>
   <ul class="ct-alerts" id="ct_pend"></ul>
   <div class="ct-bloco">
@@ -615,9 +622,9 @@ function html(){
       <button type="button" class="ct-link" id="ct_msgpadrao" hidden>Voltar ao texto padrão</button>
     </div>
   </div>
-</div></div>
+</div></details>
 
-<div class="ct-card" id="ct_reg"><div class="ct-h"><b>7</b>Registrar no painel</div><div class="ct-stack">
+<details class="ct-card ct-and ct-et" id="ct_e7"><summary><b>7</b><span>Registrar no painel</span><small id="ct_s7"></small></summary><div class="ct-stack ct-subc">
   <div class="ct-f"><label for="ct_inqNome">Nome do morador no painel</label><input id="ct_inqNome" autocapitalize="characters"></div>
   <label class="ct-check"><input type="checkbox" id="ct_lancar" checked><span id="ct_lancarTxt">Lançar o aluguel previsto nos meses vazios</span></label>
   <div class="ct-f ct-caulanc" id="ct_fcaulanc" hidden><span class="ct-lbl" id="ct_caulancQ">O caução entra junto como receita?</span>
@@ -627,7 +634,7 @@ function html(){
   <button type="button" class="ct-btn" id="ct_registrar">Registrar morador no quarto</button>
   <p class="ct-hint" id="ct_reghint"></p>
   <p class="ct-hint">Depois de gerar o contrato e registrar o morador, o formulário limpa sozinho para o próximo.</p>
-</div></div>
+</div></details>
 <button type="button" class="ct-link ct-limparfim" id="ct_limpar2">Limpar e começar outro contrato</button>
 </div>
 <div class="ct-toast" id="ct_toast" hidden></div>`;
@@ -800,6 +807,7 @@ function atualizar(){
   } else if(bloq) est.innerHTML='<div class="ct-falta"><b>Corrija o que está em vermelho abaixo para gerar</b></div>';
   else est.innerHTML='<div class="ct-pronto">'+ICO_OK+'<span>Pronto para gerar</span><small>'+escH(apq?(apq.nome+(qq?' · '+qq.quarto:'')):'')+'</small></div>';
   const nf=new Set(faltas.map(campoDaFalta)).size, pst=$('prevst'); pst.className='ct-st '+(bloq?'ko':'ok'); pst.textContent=nf?('FALTAM '+nf):bloq?'CONFERIR':'PRONTO';
+  situacao([...new Set(faltas.map(campoDaFalta))],bloq);
   ['docx','pdf','share','zapcriar'].forEach(k=>$(k).disabled=bloq); $('copiar').disabled=subFaltas(s.sublocador).length>0;
   $('msgpadrao').hidden=!tocado.has('msg');
   const a=idade(s.nascimento); $('tIdade').innerHTML=a===null?'':'<span class="ct-tag'+(a<18?' ko':'')+'">'+a+' anos</span>';
@@ -859,6 +867,7 @@ function campoDaFalta(rotulo){ if(/^sublocador: /.test(rotulo)) return 'sub';
 function irPara(id){
   if(id==='sub'){ $('sub').open=true; id='sub_'+(subFaltas(subRascunho||subLer())[0]||'nome'); }
   const el=$(id); if(!el) return;
+  const et=el.closest('details'); if(et) et.open=true;   // a etapa do campo abre sozinha
   const alvo=el.closest('.ct-f')||el;
   alvo.scrollIntoView({block:'center',behavior:'smooth'});
   alvo.classList.remove('ct-flash'); void alvo.offsetWidth; alvo.classList.add('ct-flash');
@@ -1016,7 +1025,7 @@ async function ler(){
     const txt = ehClaude(c.key) ? await lerClaude(c.key,c.model,content) : await lerGemini(c.key,content);
     const a1=txt.indexOf('{'), a2=txt.lastIndexOf('}'); if(a1<0||a2<a1) throw {json:1};
     aplicar(JSON.parse(txt.slice(a1,a2+1)));
-    status('Pronto. Os campos em verde vieram dos documentos. Confira cada um.');
+    status('Pronto. Os campos em verde vieram dos documentos. Confira cada um na etapa 2.'); $('e2').open=true;
   }catch(e){
     if(e&&e.name==='AbortError') status('Leitura interrompida.');
     else if(e&&e.http) status(explicaErro(e));
@@ -1044,6 +1053,7 @@ function addArquivos(list){
   desenharThumbs();
 }
 function desenharThumbs(){
+  if(ultimo) atualizar();   // a situação da etapa 1 conta os arquivos
   const el=$('thumbs'); el.innerHTML='';
   arquivos.forEach((a,i)=>{ const d=document.createElement('div'); d.className='ct-thumb';
     d.innerHTML=a.url?'<img alt="'+escH(a.f.name)+'" src="'+a.url+'">':'<span>PDF<br>'+escH(a.f.name.slice(0,24))+'</span>';
@@ -1282,10 +1292,20 @@ function ligar(){
   $('lancar').addEventListener('change',()=>atualizar());
   $('limpar').onclick=()=>limpar(); $('limpar2').onclick=()=>limpar();
   $('msg').addEventListener('input',()=>{ tocado.add('msg'); $('msgpadrao').hidden=false; });
+  $('prevb').onclick=()=>{ const a=$('prev').classList.toggle('aberta'); $('prevb').setAttribute('aria-expanded',String(a)); };
   $('msgpadrao').onclick=()=>{ tocado.delete('msg'); atualizar(); toast('Mensagem voltou ao texto padrão.'); };
   $('msgcopiar').onclick=async()=>{ const t=$('msg').value;
     try{ await navigator.clipboard.writeText(t); toast('Mensagem copiada. Cole no WhatsApp junto com o PDF.'); }
     catch(_){ $('msg').select(); toast('Mensagem selecionada. Copie pelo menu.'); } };
+}
+/* situação de cada etapa, à direita do título: dá para saber o que falta sem abrir */
+function situacao(campos,bloq){
+  const poe=(n,txt,cls)=>{ const e=$('s'+n); e.textContent=txt; e.className=cls||''; };
+  const n=arquivos.length; poe(1,n?(n===1?'1 arquivo':n+' arquivos'):'opcional',n?'ok':'nd');
+  for(const k of [2,3,4,5]){ const f=campos.filter(id=>{ const el=$(id); return el&&el.closest('details')===$('e'+k); }).length;
+    poe(k,!f?'preenchido':f===1?'falta 1':'faltam '+f,f?'':'ok'); }
+  poe(6,campos.length||bloq?'ainda não':'pronto',campos.length||bloq?'nd':'ok');
+  poe(7,feito.morador?'registrado':'no fim',feito.morador?'ok':'nd');
 }
 window.Contrato={
   render(el){

@@ -333,9 +333,9 @@ function cartao(){
  const P=pendentes(),k=ANO+'-'+MES,doMes=LINHAS.filter(p=>p.tipo!=='fatura'&&chaveMes(mesDe(p.quando))===k).reverse();
  const feitos=LINHAS.filter(p=>p.status==='baixado'&&p.destinos.some(d=>d.mes===k)).reverse(),outros=doMes.filter(p=>p.status==='fora');
  const ab=ABERTO==null?P.length>0:ABERTO,ruim=parado();
- let h=`<div class="card pxc"><div class="aphd" onclick="Pix.abrir(${!ab})"><div style="min-width:0"><div class="n"><span class="chev ${ab?'up':''}"></span>Pix por e-mail</div>
+ let h=`<div class="card pxc"><div class="aphd" onclick="Pix.abrir(${!ab})"><span class="ico">${CARTA}</span><div class="ni"><div class="n">Pix por e-mail</div>
    <div class="sub">${LEITOR.lido_em?'lido '+quandoTxt(Date.parse(LEITOR.lido_em)):'esperando o leitor do Gmail'}</div></div>
-  <div class="rt"><div class="v ${P.length?'a':'m'}">${P.length||feitos.length}</div><div class="sub">${P.length?'para conferir':feitos.length===1?'baixa no mês':'baixas no mês'}</div></div></div>`;
+  <div class="rt"><div class="v ${P.length?'a':'m'}">${P.length||feitos.length}</div><div class="sub">${P.length?'para conferir':feitos.length===1?'baixa no mês':'baixas no mês'}</div></div><span class="chev ${ab?'up':''}"></span></div>`;
  if(ruim)h+=`<div class="pxav">${esc(ruim)} <button class="undo" onclick="Pix.janela()">Ver como arrumar</button></div>`;
  if(AVISO)h+=`<div class="pxav">${esc(AVISO)}</div>`;
  if(ab){

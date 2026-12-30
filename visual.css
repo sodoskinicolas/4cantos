@@ -1,124 +1,229 @@
-/* VISUAL: vidro sobre a cidade ao entardecer. Para voltar ao visual antigo, tire o <link> deste arquivo do index.html.
-   Só aparência: nenhuma regra daqui muda cálculo, texto ou ordem das coisas na tela.
+/* VISUAL: vidro sobre a cidade ao entardecer, copiado das medidas do modelo (print do app do carro).
+   Vem por cima do estilo do index.html. O vidro é um véu azul-claro de uns 25% sobre a foto desfocada, sem camada escura:
+   é a foto que dá a cor de cada cartão (azul no alto, âmbar perto do sol).
    O "body" na frente das regras da aba Contrato é preciso: o contrato.js põe o próprio <style> depois deste arquivo. */
 :root{
  --noite:#02182c;                              /* azul-noite do fundo */
  --bg:#02182c;
- --card:rgba(132,166,196,.20); --card2:rgba(255,255,255,.10); --line:rgba(214,232,248,.20);
- --tx:#ffffff; --mut:#d3e1ee;
- --grn:#7cebbf; --red:#ffbdb7; --amb:#ffc08a;
- --blu:#f0cd8d;                                /* cor de ação: dourado claro (era azul) */
- --ouro:#e9c27d; --tinta:#14202b;              /* preenchimento dourado e o texto escuro em cima dele */
- --campo:rgba(2,18,33,.42);                    /* campo de digitar: mais escuro que o vidro */
+ --card:rgba(150,185,215,.22); --card2:rgba(255,255,255,.12); --line:rgba(226,240,252,.20);
+ --tx:#ffffff; --mut:#e0ebf6;
+ --grn:#9df3cf; --red:#ffd2cd; --amb:#ffe6b4;
+ --blu:#f0cd8d;                                /* cor de ação: dourado claro */
+ --ouro:#e9c27d; --tinta:#1b1a14;              /* dourado cheio e o texto escuro em cima dele */
+ --campo:rgba(226,240,252,.15);                /* campo de digitar: um pouco mais claro que o cartão */
  --borda:rgba(255,255,255,.34);
- --vidro:linear-gradient(180deg,rgba(150,185,215,.20),rgba(120,155,185,.13)),rgba(6,32,54,.54);
- --desfoque:blur(22px) saturate(1.6) brightness(.74);
+ --vidro:linear-gradient(180deg,rgba(150,190,220,.27),rgba(140,174,202,.25));
+ --desfoque:blur(22px) saturate(1.5);
+ --fechado:linear-gradient(180deg,#22405a,#14304a);   /* janelinhas que abrem por cima do texto */
 }
 html{background:var(--noite)}
-body{background:transparent}
+body{background:transparent;padding-bottom:calc(116px + env(safe-area-inset-bottom))}
 /* a foto fica parada e o conteúdo passa por cima (background-attachment:fixed não funciona no iPhone) */
 body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;height:100vh;height:100lvh;
- background:linear-gradient(180deg,rgba(2,24,44,.12),rgba(2,24,44,.34) 45%,rgba(2,24,44,.30)),url(fundo.webp) center top/cover no-repeat var(--noite)}
-@media (min-aspect-ratio:1/1){body::before{background-image:linear-gradient(180deg,rgba(2,24,44,.12),rgba(2,24,44,.34) 45%,rgba(2,24,44,.30)),url(fundo-largo.webp)}}
-.wrap{padding:0 15px}
+ background:url(fundo.webp?v=2) center top/cover no-repeat var(--noite)}
+@media (min-aspect-ratio:1/1){body::before{background-image:url(fundo-largo.webp?v=2)}}
+/* telas de muito número: só a foto escurece um pouco (o vidro é o mesmo), para o texto passar legível na frente do sol */
+body::after{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:rgba(3,24,42,.50);opacity:0;transition:opacity .25s}
+body.denso::after,body.desceu::after{opacity:1}
+.card,body #v-contrato .ct-card{text-shadow:0 1px 2px rgba(2,20,36,.42)}
+.placa,.pop,.seg button.on,body #v-contrato [aria-pressed=true],body #v-contrato .ct-btn.pri,body #v-contrato .ct-paper,body #v-contrato .ct-wa,body #v-contrato .ct-zbtns .wa{text-shadow:none}
+.wrap,.cab,.hd{padding-left:15px;padding-right:15px}
+.cab{max-width:760px;margin:0 auto}
+button{cursor:pointer}
+svg{flex:0 0 auto}
+
+/* ---- topo: botões redondos soltos sobre a foto; ao rolar, fecha e mostra mês e caixa ---- */
+header{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+header::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;opacity:0;transition:opacity .2s;
+ background:linear-gradient(180deg,#041f36 55%,#0e2d47);border-bottom:1px solid rgba(255,255,255,.22)}
+header.rolou::before{opacity:1}
+.hd{padding-top:10px;padding-bottom:10px}
+.rd{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;color:#fff;font:inherit;position:relative;
+ background:linear-gradient(180deg,rgba(150,190,220,.25),rgba(140,175,205,.21));border:1px solid rgba(255,255,255,.22)}
+.rd::after{content:"";position:absolute;inset:-4px}                /* área de toque de 48px */
+.rd svg,.pop svg,.saldo svg,.ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rd .pts{fill:currentColor;stroke:none}
+.rd:active,.mesat:active,.saldo:active{transform:scale(.96)}
+.hdm{flex:1;min-width:0;display:grid;place-items:center}
+.hdm>*{grid-area:1/1;transition:opacity .2s,transform .2s}
+.marca{pointer-events:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+.curto{position:relative;border:0;background:none;color:#fff;font:inherit;padding:2px 14px;display:grid;justify-items:center;line-height:1.25;opacity:0;transform:translateY(6px);pointer-events:none}
+.curto b{font-size:16px;font-weight:700;letter-spacing:-.01em}.curto span{font-size:12.5px;color:var(--mut)}
+header.fino .marca{opacity:0;transform:translateY(-6px)}
+header.fino .curto{opacity:1;transform:none;pointer-events:auto}
+
+.tit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 0}
+.tt{min-width:0}
+.tit h1{font-size:25px;line-height:1.2;margin:1px 0 0;font-weight:700;letter-spacing:-.02em}
+.sync{font-size:13px;letter-spacing:0;color:#c6d6e5;justify-content:flex-start;gap:6px;line-height:1.3}
+.sync i{flex:0 0 auto}
+.saldo{flex:0 0 auto;display:flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 12px;border-radius:99px;font-size:13.5px;white-space:nowrap;
+ background:var(--vidro);border:1px solid rgba(255,255,255,.40)}
+.saldo svg{width:18px;height:18px;color:var(--ouro)}.saldo span{color:#eaf3fb}.saldo b{font-weight:600}
+.mesnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:20px}
+.mesnav .rd{width:38px;height:38px;background:linear-gradient(180deg,rgba(150,185,215,.28),rgba(130,165,195,.18));border-color:rgba(255,255,255,.44)}
+.mesnav .rd:disabled{opacity:.42;cursor:default}
+.mesnav.hidden{display:none}
+.mesat{border:0;background:none;color:#fff;font:inherit;font-size:24px;font-weight:700;letter-spacing:-.02em;padding:8px 10px;min-height:44px;white-space:nowrap}
+.mesat.outro{color:var(--amb)}
+@media (max-width:360px){.mesat{font-size:21px}}
+
+/* ---- janelinhas do topo ---- */
+.popf{position:fixed;inset:0;z-index:44;background:rgba(2,18,33,.38)}
+.pop{position:fixed;z-index:45;left:max(15px,calc(50% - 365px));min-width:228px;max-width:calc(100vw - 30px);padding:7px;border-radius:24px;
+ background:var(--fechado);border:1px solid rgba(255,255,255,.34);animation:reveal .18s ease-out both}
+.pop.hidden,.popf.hidden{display:none}
+.pop.dir{left:auto;right:max(15px,calc(50% - 365px))}
+.pop>button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:17px;background:none;color:#fff;font:inherit;font-size:16px;font-weight:500;text-align:left}
+.pop>button svg{color:var(--ouro)}
+.pop>button.on{background:rgba(255,255,255,.13);color:var(--ouro);font-weight:600}
+#popMes{left:50%;width:330px;margin-left:-165px;padding:14px}
+.poan{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;margin:0 2px 12px}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0;margin:0;overflow:visible}
+.mchip{padding:0;height:44px;display:grid;place-items:center;border-radius:99px;font-size:13.5px;cursor:pointer;color:#fff;background:rgba(226,240,252,.12);border-color:rgba(255,255,255,.26)}
+.mchip.fut{opacity:1;background:none;color:#b9cadb;border-color:rgba(255,255,255,.16)}
 
 /* ---- vidro ---- */
-.card,.kpi,body #v-contrato .ct-card{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
- border:1px solid var(--borda);border-color:rgba(255,255,255,.42) var(--borda) rgba(255,255,255,.26);border-radius:24px}
-.card,body #v-contrato .ct-card{margin-bottom:14px}
-.kpis{gap:12px}.kpi{border-radius:20px;padding:14px 16px}
-header,nav{background:linear-gradient(180deg,rgba(120,155,190,.16),rgba(90,125,160,.10)),rgba(3,28,50,.95);   /* fechado: letra passando por baixo não pode aparecer */
- -webkit-backdrop-filter:blur(22px) saturate(1.5) brightness(.75);backdrop-filter:blur(22px) saturate(1.5) brightness(.75)}
-header{border-bottom:1px solid rgba(255,255,255,.18)}nav{border-top:1px solid rgba(255,255,255,.36)}
-.hd{padding:10px 15px 6px}.months{padding:4px 15px 12px}
-.hd h1{font-size:20px}
+.card,body #v-contrato .ct-card{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
+ border:1px solid var(--borda);border-color:rgba(255,255,255,.46) var(--borda) rgba(255,255,255,.28);border-radius:24px;margin-bottom:15px}
+/* o desfoque fica numa camada maior que o cartão, cortada pelo contorno: na borda dela o Chrome deixa passar linhas nítidas da foto */
+.card{position:relative;isolation:isolate;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.card::before,.card::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.card::before{inset:-52px;-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
+.card::after{inset:0;background:var(--vidro)}
+.card.pd{padding:22px 22px 21px}
 
-/* ---- número principal solto sobre a foto, como no modelo ---- */
-.kpi.big{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;padding:4px 2px 8px}
-.kpi.big .l{font-size:15px;font-weight:500;text-transform:none;letter-spacing:0;color:#e3edf7}
-.kpi.big .v{font-size:min(60px,15vw);line-height:1.08;letter-spacing:-.04em;margin-top:2px}
-.kpi.big .v.g{color:#fff}
-.kpi.big .s{font-size:14px;margin-top:4px;color:#e3edf7}
-.kpi .v{font-size:21px}.kpi .l{letter-spacing:.09em}.kpi .s{font-size:12px}
+/* ---- Resumo ---- */
+.heroi{padding:22px 0 26px}
+.heroi .l{font-size:16px;font-weight:500;color:#dfecf9}
+.heroi .v{font-size:min(62px,15.8vw);font-weight:700;line-height:1.12;letter-spacing:-.035em;margin:4px 0 5px -2px;white-space:nowrap}
+.heroi .s{font-size:15.5px;color:#dfecf9}
+.rot,h2.sec{font-size:12.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#dbe8f4}
+.num{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:5px}
+.placa-l{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.placa{flex:0 0 auto;width:91px;border-radius:7px;overflow:hidden;background:#fff;text-align:center;border:1px solid rgba(255,255,255,.55)}
+.placa i{display:block;background:#1d4e9d;color:#fff;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.14em;padding:3px 0 3px .14em}
+.placa b{display:block;color:#0c0c0c;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:29px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.cols div{min-width:0}.cols span{display:block;font-size:13px;color:#d9e6f2}
+.cols b{display:block;font-size:min(16.5px,4.3vw);font-weight:700;letter-spacing:-.015em;margin-top:3px;white-space:nowrap}
+h2.sec{color:#eef5fc;margin:26px 2px 13px;text-shadow:0 1px 8px rgba(2,20,36,.75)}
 
-/* ---- textos ---- */
-h2.sec{color:#eef5fc;letter-spacing:.14em;margin:22px 2px 10px;text-shadow:0 1px 2px rgba(2,20,36,.9),0 0 12px rgba(2,20,36,.75)}
-.note{color:#e3edf7;font-size:12px;background:rgba(3,24,42,.62);border-radius:18px;padding:12px 14px;margin:14px 0 0}
-.aphd .rt{flex:0 0 auto}.aphd .rt .v{white-space:nowrap}
-.aphd .sub,.row .d{font-size:12px}
-.val::placeholder,body #v-contrato input::placeholder{color:#a9bccd}
-.b{color:#b5d6f7}
-.row.done{opacity:.8}
-.mchip.fut{opacity:.62}
+/* ---- cabeçalho de cartão: ícone, nome grande e valor ---- */
+.aphd{padding:17px 18px 17px 16px;gap:13px;cursor:pointer}
+.ico{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(214,230,244,.20);color:var(--ouro)}
+.ni{flex:1;min-width:0}
+.aphd .n{display:block;font-size:18px;line-height:1.22;letter-spacing:-.015em}
+.aphd .sub{font-size:13px;margin-top:3px;line-height:1.35}
+.ni .sub{display:flex;flex-wrap:wrap;gap:0 9px}.ni .sub .li{flex-basis:100%}
+.aphd .rt{flex:0 0 auto}.aphd .rt .v{white-space:nowrap;font-size:18px;letter-spacing:-.015em}
+.chev{width:9px;height:9px;border-color:#e6f0f9;border-width:0 1.8px 1.8px 0;margin-left:-1px}
+.selo{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:rgba(60,190,140,.24);color:#9df3cf}
+.selo.fal{background:rgba(240,196,120,.20);color:#ffe0a3}
+.bar{height:4px;margin:0 18px 17px;background:rgba(2,24,44,.34)}.bar i{background:#4bc896}.bar,.bar i{border-radius:99px}
+.row{padding:12px 14px 12px 16px}.row .t{font-size:15px}.row .d{font-size:12.5px}.row.done{opacity:.8}
+.sub-h{padding:11px 16px;font-size:12px;font-weight:600;letter-spacing:.16em;color:#dbe8f4;background:rgba(226,240,252,.08)}
+.pgh{padding:15px 18px;background:rgba(226,240,252,.08);letter-spacing:.16em}
+.note{color:#e3edf7;font-size:13px;border-radius:20px;padding:14px 16px;margin:16px 0 0;background:rgba(6,34,56,.60)}
+.b{color:#bfe0ff}
 
-/* ---- botões ---- */
-.mchip,.seg button,.bigadd,.tools button,.linkbt{border-radius:999px}
-.mchip{color:#e3edf7;border-color:rgba(255,255,255,.26)}
-.mchip.on,.seg button.on,body #v-contrato .ct-chip[aria-pressed=true],body #v-contrato .ct-seg button[aria-pressed=true]{
- background:var(--ouro);border-color:rgba(255,255,255,.5);color:var(--tinta)}
-.seg button,.tools button,.bigadd,.bigadd.pxligar,.bigadd.recup,body #v-contrato .ct-limpar{background:var(--vidro);border:1px solid var(--borda);
- -webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
-.seg button.on{background:var(--ouro)}
-.seg button,.tools button{color:#eef5fc}
-.bigadd{color:var(--blu)}
-.linkbt{color:#e3edf7}
-.pill,.iconbt,.clr,.del,.pxb button{border-radius:999px}
-.pill{color:#eef5fc;border-color:rgba(255,255,255,.28)}
-.pill.ok{background:rgba(16,78,70,.80);border-color:rgba(124,235,191,.5);color:var(--grn)}
-.pill.ko{background:rgba(88,40,50,.80);border-color:rgba(255,179,173,.45);color:var(--red)}
-.pill.pa,.pill.ar{background:rgba(86,56,38,.80);border-color:rgba(255,192,138,.5);color:var(--amb)}
-.pill.ap{background:rgba(88,40,50,.80);border-color:rgba(255,179,173,.45)}
-.iconbt.on,.pxb button.ok{background:rgba(74,62,42,.80);border-color:rgba(240,205,141,.55)}
-.iconbt,.pxb button{color:#eef5fc;border-color:rgba(255,255,255,.26)}
-.pxb button.ok,.iconbt.on{color:var(--blu)}
-.addbt{background:rgba(255,255,255,.06)}
-/* selos e avisos coloridos: mesma base escura */
-.vbadge.ok,body #v-contrato .ct-tag,body #v-contrato .ct-st.ok,body #v-contrato .ct-pronto,body #v-contrato .ct-alerts li.ok{background:rgba(16,78,70,.80)}
-.vbadge.ko,body #v-contrato .ct-tag.ko,body #v-contrato .ct-st.ko,body #v-contrato .ct-falta,body #v-contrato .ct-alerts li.ko{background:rgba(88,40,50,.80)}
-body #v-contrato .ct-alerts li:not(.ok):not(.ko),body #v-contrato .ct-caulanc{background:rgba(86,56,38,.80)}
-nav button{color:#d3e1ee;font-size:11px}nav button.on{color:var(--blu)}
+/* ---- botões e pílulas ---- */
+.seg button,.bigadd,.linkbt,.pill,.iconbt,.clr,.del,.pxb button{border-radius:999px}
+.seg{gap:8px;padding-top:20px;padding-bottom:14px}h2.sec+.seg{padding-top:2px}
+.seg button,.bigadd,.bigadd.pxligar,.bigadd.recup{background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
+.seg button{color:#fff;font-size:14px;font-weight:500;padding:11px 16px}
+.bigadd{color:#fff;font-size:15px;font-weight:600;min-height:48px;padding:12px 16px}
+#v-lanc>.bigadd:first-child,#v-lanc>.card:first-child,#v-viab>.bigadd:first-child{margin-top:20px}
+.pxi{color:var(--ouro)}
+.linkbt{color:#e3edf7;font-size:13px}
+.mchip.on,.seg button.on,body #v-contrato .ct-chip[aria-pressed=true],body #v-contrato .ct-seg button[aria-pressed=true]{background:var(--ouro);border-color:rgba(255,255,255,.5);color:var(--tinta);font-weight:700}
+/* etiquetas: pílula translúcida da própria cor, como o "Sincronizado" do modelo */
+.pill{flex-basis:78px;width:78px;font-size:10.5px;font-weight:600;letter-spacing:.02em;color:#fff;background:rgba(226,240,252,.15);border-color:rgba(255,255,255,.28)}
+.pill.ok,.pill.ko{background:rgba(60,190,140,.24);border-color:rgba(127,233,189,.30);color:#9df3cf}
+.pill.ko{background:rgba(255,150,140,.20);border-color:rgba(255,196,191,.30);color:#ffdcd8}
+.pill.pa,.pill.ar{background:rgba(240,196,120,.20);border-color:rgba(246,207,140,.34);color:#ffe0a3}
+.pill.ap{background:rgba(255,150,140,.20);border-color:rgba(255,196,191,.34);color:#ffdcd8}
+.iconbt,.pxb button,.clr{color:#fff;background:rgba(226,240,252,.15);border-color:rgba(255,255,255,.28)}
+.clr{width:34px;height:34px;font-size:17px;font-weight:500}
+.iconbt.on,.pxb button.ok{background:rgba(240,196,120,.22);border-color:rgba(240,205,141,.55);color:#ffe0a8}
+.del{background:rgba(255,150,140,.18);border-color:rgba(255,196,191,.32);color:#ffdcd8}
+.addbt{background:rgba(226,240,252,.06)}
+.vbadge{display:inline-block;padding:3px 9px;font-size:10px;letter-spacing:.06em;margin:0 0 2px;vertical-align:3px}
+.vbadge.ok,body #v-contrato .ct-tag,body #v-contrato .ct-st.ok,body #v-contrato .ct-pronto,body #v-contrato .ct-alerts li.ok{background:rgba(60,190,140,.24);color:#9df3cf}
+.vbadge.ko,body #v-contrato .ct-tag.ko,body #v-contrato .ct-st.ko,body #v-contrato .ct-falta,body #v-contrato .ct-alerts li.ko{background:rgba(255,150,140,.20);color:#ffdcd8}
+body #v-contrato .ct-alerts li:not(.ok):not(.ko),body #v-contrato .ct-caulanc{background:rgba(240,196,120,.18)}
 
-.val{width:110px;padding:8px 7px}                                /* devolve ao nome do morador o espaço da margem maior */
-
-/* ---- campos, faixas e tabelas ---- */
+/* ---- campos: vidro mais claro que o cartão ---- */
 .val,.txt,.anosel,.pxe select,.ovl input,body #v-contrato input:not([type=checkbox]),body #v-contrato select,body #v-contrato textarea#ct_msg,body #v-contrato .ct-msg textarea{
- background-color:var(--campo);border-color:rgba(255,255,255,.24);border-radius:12px}
-.anosel{border-radius:999px;padding-left:12px}
-.anosel.outro{border-color:rgba(255,192,138,.7)}
+ background-color:var(--campo);border-color:rgba(255,255,255,.30);border-radius:14px;color:#fff}
+.val{width:106px;padding:9px 7px;font-weight:600;letter-spacing:-.02em}
+.val::placeholder,.txt::placeholder,.ovl input::placeholder,body #v-contrato input::placeholder{color:#d3e1ee;opacity:1}
+.anosel{border-radius:999px;padding:9px 28px 9px 15px;font-size:16px;min-height:40px}
+.anosel.outro{border-color:rgba(246,207,140,.7)}
 select option,select optgroup{background:#12304a;color:#fff}      /* lista aberta no computador */
-.sub-h,.pgh{background:rgba(255,255,255,.07)}
-tr.cur td{background:rgba(255,255,255,.10)}
-.dtl .dr{border-bottom-color:rgba(214,232,248,.14)}
-.bar,.bar i{border-radius:99px}.bar{background:rgba(2,18,33,.45)}
-.chart div u,.legend .lr{background:#f79a92}
+
+/* ---- tabelas e gráfico ---- */
+th{font-weight:600;letter-spacing:.1em}th,td{padding:11px 12px}
+table td:first-child,table th:first-child{padding-left:18px}table td:last-child,table th:last-child{padding-right:18px}
+table.tnum th,table.tnum td{padding:11px 7px}table.tnum td:first-child,table.tnum th:first-child{padding-left:16px}table.tnum td:last-child,table.tnum th:last-child{padding-right:16px}
+tr.cur td{background:rgba(226,240,252,.12)}
+.dtl{padding:4px 18px 16px}.dtl .dr{border-bottom-color:rgba(226,240,252,.15);font-size:13.5px;padding:5px 0}
+.chart{padding-top:20px}.chart div b{background:#5fd6a6}.chart div u,.legend .lr{background:#f3a79f}.legend .lg{background:#5fd6a6}
+.chart div:not(.cur) b,.chart div:not(.cur) u{opacity:.62}
+#v-fluxo>h2.sec:first-child{margin-top:22px}
+
+/* ---- barra de baixo, com o "+" dourado saltado ---- */
+nav{height:calc(66px + env(safe-area-inset-bottom));padding:0 max(0px,calc((100% - 560px)/2)) env(safe-area-inset-bottom);align-items:flex-start;
+ border-top:1px solid rgba(255,255,255,.36);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+ background:radial-gradient(130px 46px at 14% 100%,rgba(150,120,52,.42),transparent),linear-gradient(180deg,rgba(66,88,112,.97),rgba(56,79,103,.97) 34%,rgba(17,41,66,.98))}
+nav button{height:66px;padding:12px 2px 0;gap:4px;font-size:12.5px;font-weight:500;letter-spacing:0;color:#dfe9f3}
+nav button svg{width:24px;height:24px;stroke-width:1.7}
+nav button.on{color:var(--ouro)}
+nav button.mais{padding:0}
+nav button.mais svg{width:60px;height:60px;padding:14px;margin-top:-1px;border-radius:50%;background:var(--ouro);color:var(--tinta);stroke-width:1.5;border:1px solid rgba(255,244,220,.55);
+ box-shadow:0 2px 26px rgba(233,194,125,.42)}
+nav button.mais.on svg{box-shadow:0 0 0 3px rgba(233,194,125,.38),0 2px 26px rgba(233,194,125,.5)}
+nav button.mais:active svg{transform:scale(.95)}
+button:focus-visible,.mchip:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 
 /* ---- janelas (entrar, Pix) ---- */
-.ovl{background:linear-gradient(rgba(2,24,44,.25),rgba(2,24,44,.45)),url(fundo.webp) center top/cover no-repeat var(--noite)}
-@media (min-aspect-ratio:1/1){.ovl{background-image:linear-gradient(rgba(2,24,44,.25),rgba(2,24,44,.45)),url(fundo-largo.webp)}}
-.ovl .box{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);border:1px solid var(--borda);border-radius:28px;padding:24px 20px}
-.ovl button{background:var(--ouro);color:var(--tinta);border-radius:999px}
-.ovl button.gh{background:rgba(255,255,255,.08);color:#eef5fc;border-color:rgba(255,255,255,.26)}
-.ovl .vs div{background:rgba(255,255,255,.08);border-radius:16px}
+.ovl{background:url(fundo.webp?v=2) center top/cover no-repeat var(--noite)}
+@media (min-aspect-ratio:1/1){.ovl{background-image:url(fundo-largo.webp?v=2)}}
+.ovl .box{background:var(--vidro);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);border:1px solid var(--borda);border-color:rgba(255,255,255,.46) var(--borda) rgba(255,255,255,.28);border-radius:28px;padding:26px 22px}
+.ovl h3{font-size:25px;letter-spacing:-.02em}.ovl p{font-size:14px}
+.ovl button{background:var(--ouro);color:var(--tinta);border-radius:999px;min-height:50px}
+.ovl button.gh{background:rgba(226,240,252,.15);color:#fff;border-color:rgba(255,255,255,.30);font-size:14px}
+.ovl .vs div{background:rgba(226,240,252,.13);border-radius:18px}
 
 /* ---- aba Contrato ---- */
-body #v-contrato .ct-card{padding:16px}body #v-contrato .ct-card.ct-and{padding:0}
-body #v-contrato .ct-chip,body #v-contrato .ct-limpar{border-radius:999px;color:#eef5fc}
-body #v-contrato .ct-chip{padding:10px 15px;border-color:rgba(255,255,255,.26)}
-body #v-contrato .ct-chip[aria-pressed=true]{color:var(--tinta)}
-body #v-contrato .ct-seg{border-radius:999px;border-color:rgba(255,255,255,.28)}
-body #v-contrato .ct-seg button{color:#eef5fc}
+body #v-contrato .ct-card{padding:20px 18px}body #v-contrato .ct-card.ct-and,body #v-contrato .ct-card.ct-prev{padding:0}
+body #v-contrato .ct-and summary,body #v-contrato .ct-prevb{font-size:17px;letter-spacing:-.015em;padding:13px 18px 13px 14px;min-height:62px}
+body #v-contrato .ct-and summary b{width:34px;height:34px;border-radius:11px;background:rgba(214,230,244,.20);color:#ffe9bf;font-size:15px}
+body #v-contrato .ct-and summary::after,body #v-contrato .ct-prevb::after{border-color:#e6f0f9;border-width:0 1.8px 1.8px 0}
+body #v-contrato .ct-and summary small,body #v-contrato .ct-prevb .ct-st{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;letter-spacing:0;background:rgba(240,196,120,.20);color:#ffe0a3}
+body #v-contrato .ct-and summary small.ok{background:rgba(60,190,140,.24);color:#9df3cf}
+body #v-contrato .ct-and summary small.nd{background:rgba(226,240,252,.13);color:#e0ebf6}
+body #v-contrato .ct-subc,body #v-contrato .ct-and .ct-zlista{padding:4px 18px 20px}
+body #v-contrato .ct-h{font-size:12.5px;font-weight:600;letter-spacing:.16em;color:#dbe8f4}
+body #v-contrato .ct-chip,body #v-contrato .ct-limpar{border-radius:999px;color:#fff;background:rgba(226,240,252,.15);border-color:rgba(255,255,255,.28)}
+body #v-contrato .ct-chip{padding:10px 15px}
+body #v-contrato .ct-chip[aria-pressed=true]{background:var(--ouro);color:var(--tinta)}
+body #v-contrato .ct-seg{border-radius:999px;border-color:rgba(255,255,255,.30);background:rgba(226,240,252,.10)}
+body #v-contrato .ct-seg button{color:#fff}
 body #v-contrato .ct-seg button[aria-pressed=true],body #v-contrato .ct-caulanc .ct-seg button[aria-pressed=true]{background:var(--ouro);color:var(--tinta)}
-body #v-contrato .ct-btn{border-radius:999px;background:rgba(233,194,125,.16);border-color:rgba(240,205,141,.55)}
+body #v-contrato .ct-btn{border-radius:999px;background:rgba(240,196,120,.20);border-color:rgba(240,205,141,.55);color:#ffe0a8}
 body #v-contrato .ct-btn.pri{background:var(--ouro);border-color:rgba(255,255,255,.45);color:var(--tinta)}
-body #v-contrato .ct-btn.gh{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.28)}
+body #v-contrato .ct-btn.gh{background:rgba(226,240,252,.15);border-color:rgba(255,255,255,.30);color:#fff}
+body #v-contrato .ct-btn{font-weight:600}
 body #v-contrato .ct-btn:disabled{opacity:.55}
-body #v-contrato .ct-drop{border-color:rgba(255,255,255,.34);border-radius:18px}
-body #v-contrato .ct-zbtns a,body #v-contrato .ct-zbtns button{border-radius:999px;background:rgba(233,194,125,.16);border-color:rgba(240,205,141,.55)}
+body #v-contrato .ct-drop{border-color:rgba(255,255,255,.40);border-radius:18px;background:rgba(226,240,252,.09)}
+body #v-contrato .ct-zbtns a,body #v-contrato .ct-zbtns button{border-radius:999px;background:rgba(240,196,120,.20);border-color:rgba(240,205,141,.55)}
 body #v-contrato .ct-zbtns .wa{background:#25d366;border-color:#25d366;color:#06240f}
-body #v-contrato .ct-zbtns .ok{background:rgba(16,78,70,.80);border-color:rgba(124,235,191,.5);color:var(--grn)}
-body #v-contrato .ct-zchip.ab{color:#ffd9a0}body #v-contrato .ct-zchip.ok{color:var(--grn)}body #v-contrato .ct-zchip.no{color:var(--red)}
+body #v-contrato .ct-zbtns .ok{background:rgba(60,190,140,.24);border-color:rgba(127,233,189,.4);color:#9df3cf}
+body #v-contrato .ct-zchip.ab{color:#ffe0a3}body #v-contrato .ct-zchip.ok{color:var(--grn)}body #v-contrato .ct-zchip.no{color:var(--red)}
 body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:999px}
 @media (min-width:1100px){body #v-contrato .ct-prev .ct-paperwrap{background:rgba(2,18,33,.45);border-radius:14px}}
 
 /* quem pede menos transparência no aparelho recebe o cartão quase opaco */
-@media (prefers-reduced-transparency:reduce){:root{--vidro:rgba(12,40,62,.96);--desfoque:none}header,nav{background:#0a2740}}
+@media (min-width:700px){nav{background-image:linear-gradient(180deg,rgba(66,88,112,.97),rgba(56,79,103,.97) 34%,rgba(17,41,66,.98))}}
+@media (prefers-reduced-transparency:reduce){:root{--vidro:linear-gradient(180deg,#2d4b62,#24425a);--desfoque:none}nav{background:#1d3a55}}
