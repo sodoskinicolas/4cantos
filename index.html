@@ -951,8 +951,10 @@ function viabCalc(s){
  const marg=fat?lucro/fat:0;
  const invest=(+s.invMoveis||0)+(+s.invReforma||0)+(+s.invFinanceiro||0)+(+s.invest||0);
  const payback=lucro>0?invest/lucro:0;
- const aprovado=marg>=0.40||lucro>=2000;  // 40% de margem OU R$2.000/mês de lucro aprova
- return {custo,valorQuarto,vqAuto,manual,fat,lucro,marg,invest,payback,aprovado,padrao,fazer};
+ /* compara o número que aparece na tela (uma casa): 3→5 quartos dá 40% certos, mas a conta do computador para em 39,9999…% */
+ const margOk=Math.round(marg*1000)>=400;
+ const aprovado=margOk||Math.round(lucro*100)>=200000;  // 40% de margem OU R$2.000/mês de lucro aprova
+ return {custo,valorQuarto,vqAuto,manual,fat,lucro,marg,margOk,invest,payback,aprovado,padrao,fazer};
 }
 /* TIR mensal: taxa r que zera o VPL de -invest em t0 + lucro por mês em t=1..n */
 function irr(invest,cash,n){
@@ -991,7 +993,7 @@ function vViab(){
   h+=`<div class="card">
    <div class="aphd" onclick="toggleViab(${i},this)">${PREDIO}
     <div class="ni"><div class="n">${esc(s.nome)||'Sem nome'}${c.custo>0?`<span class="vbadge ${c.aprovado?'ok':'ko'}">${c.aprovado?'APROVADO':'REPROVADO'}</span>`:'<span class="vbadge nd">A PREENCHER</span>'}</div>
-     <div class="sub">${c.custo>0?`<span>${c.padrao}→${c.fazer} quartos</span><span>margem ${pc(c.marg,0)}%</span><span>${brl(c.valorQuarto)}/quarto</span>`:'informe o aluguel e as despesas'}</div></div>
+     <div class="sub">${c.custo>0?`<span>${c.padrao}→${c.fazer} quartos</span><span>margem ${pc(c.marg,1)}%</span><span>${brl(c.valorQuarto)}/quarto</span>`:'informe o aluguel e as despesas'}</div></div>
     <div class="rt"><div class="v ${c.lucro>=0?'':'r'}">${brl(c.lucro)}</div><div class="sub">lucro/mês</div></div><span class="chev ${aberto?'up':''}"></span></div>`;
   if(aberto){
    h+=`<div class="lado2"><div class="ld rows">
@@ -1023,7 +1025,7 @@ function vViab(){
      <div class="dr tt"><span class="nm">Valor por quarto ${c.manual?'(manual)':'(custo ÷ '+c.padrao+')'}</span><span class="vl b">${brl(c.valorQuarto)}</span></div>
      <div class="dr"><span class="nm">Faturamento (${brl(c.valorQuarto)} × ${c.fazer})</span><span class="vl g">${brl(c.fat)}</span></div>
      <div class="dr tt"><span class="nm">Lucro mensal</span><span class="vl ${c.lucro>=0?'g':'r'}">${brl(c.lucro)}</span></div>
-     <div class="dr"><span class="nm">Margem (aprova em 40%)</span><span class="vl ${c.marg>=.4?'g':c.marg>0?'a':'r'}">${pc(c.marg,1)}%</span></div>
+     <div class="dr"><span class="nm">Margem (aprova em 40%)</span><span class="vl ${c.margOk?'g':c.marg>0?'a':'r'}">${pc(c.marg,1)}%</span></div>
      <div class="dr"><span class="nm">Investimento inicial</span><span class="vl r">${brl(c.invest)}</span></div>
      <div class="dr"><span class="nm">Payback (devolve o investimento)</span><span class="vl b">${c.invest>0&&c.lucro>0?n1(c.payback)+' meses':'—'}</span></div>
      <div class="dr tt"><span class="nm">Veredito</span><span class="vl ${c.custo<=0?'m':c.aprovado?'g':'r'}">${c.custo<=0?'aguardando dados':c.aprovado?'✓ Vale a pena':'✕ Não compensa'}</span></div>

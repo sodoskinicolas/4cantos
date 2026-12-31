@@ -178,6 +178,10 @@ const PAINEL=()=>({aps:[
   await js("[...document.querySelectorAll('#ct_estado .ct-chip')].find(b=>b.textContent==='Nome completo').click();return 1;");assert.deepEqual(await ab(),[false,true,false,false,false,false,false]);await ate("document.activeElement.id==='ct_nome'",'levar ao nome');
   await poe(MORADOR);await escolheQuarto(0,0);await poe({end:'Rua Inventada, 10'});await js('render();return 1;');assert.equal((await ab())[1],true,'a sincronização fechou a etapa');assert.equal((await sit())[1],'preenchido');
   await js("document.getElementById('ct_prevb').click();return 1;");assert.equal(await js("document.querySelector('.ct-paperwrap').offsetParent!==null"),true);});
+ await teste('viabilidade: margem de 40% aprova, sem erro de arredondamento; abaixo disso continua reprovado',async()=>{await abre();
+  assert.deepEqual(await js("const v=(o)=>viabCalc(Object.assign({padrao:3,fazer:5},o)).aprovado;return [v({aluguel:1900,condominio:400,luz:250,internet:110}),v({aluguel:1000}),v({aluguel:1000,valorQuarto:332}),v({aluguel:2660,padrao:4}),v({aluguel:9000,padrao:9,fazer:11}),v({aluguel:8995,padrao:9,fazer:11})]"),[true,true,false,false,true,false]);
+  await js("VIAB=[{id:'v',nome:'Teste',padrao:3,fazer:5,aluguel:1900,condominio:400,luz:250,internet:110}];vai('viab');return 1;");
+  assert.match(await js("document.querySelector('#v-viab .card').innerText"),/APROVADO[\s\S]*margem 40,0%/);assert.doesNotMatch(await js("document.querySelector('#v-viab .card').innerText"),/REPROVADO/);});
  await teste('computador: menu na lateral no lugar da barra, topo preso com o mês, e nada vazando em nenhuma largura',async()=>{try{
   await abre();const vis=()=>js("return ['lado','topo','barra'].map(i=>getComputedStyle(document.getElementById(i)).display!=='none').join()");
   for(const [w,quer] of [[390,'false,true,true'],[800,'false,true,true'],[1023,'false,true,true'],[1024,'true,false,false'],[1440,'true,false,false']]){
