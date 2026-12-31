@@ -418,7 +418,7 @@ const CSS=`
 #v-contrato .ct-and summary span{min-width:0}
 #v-contrato .ct-prevb>span:first-child{flex:1}#v-contrato .ct-prevb small{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin-top:2px}
 #v-contrato .ct-prev{padding:0}#v-contrato .ct-prev .ct-paperwrap{margin:0 14px}#v-contrato .ct-prev .ct-leg{padding:0 16px 14px}
-@media (max-width:1099px){#v-contrato .ct-prev:not(.aberta) .ct-paperwrap,#v-contrato .ct-prev:not(.aberta) .ct-leg{display:none}}
+@media (max-width:1279px){#v-contrato .ct-prev:not(.aberta) .ct-paperwrap,#v-contrato .ct-prev:not(.aberta) .ct-leg{display:none}}
 #v-contrato .ct-and summary::after,#v-contrato .ct-prevb::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);flex:0 0 auto;margin:-4px 2px 0 0;transition:transform .2s}
 #v-contrato .ct-and[open] summary::after,#v-contrato .ct-prev.aberta .ct-prevb::after{transform:rotate(-135deg);margin-top:4px}
 #v-contrato .ct-and summary small{margin-left:auto;flex:0 0 auto;font-size:12.5px;font-weight:600;color:var(--amb)}#v-contrato .ct-and summary small.nd{color:var(--mut)}
@@ -427,10 +427,10 @@ const CSS=`
 #v-contrato .ct-subc input,#v-contrato .ct-subc select{font-size:16px}   /* menor que 16 o iPhone dá zoom ao tocar */
 #v-contrato .ct-limparfim{display:block;margin:4px auto 10px;padding:12px 8px;color:var(--mut);text-decoration:underline;font-weight:600}
 /* computador: etapas à esquerda e a folha do contrato fixa à direita */
-@media (min-width:1100px){
-  #v-contrato .ct-lay{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);column-gap:22px;align-items:start;grid-template-rows:repeat(14,auto) 1fr}
+@media (min-width:1280px){
+  #v-contrato .ct-lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:22px;align-items:start;grid-template-rows:repeat(14,auto) 1fr}
   #v-contrato .ct-lay>*{grid-column:1}
-  #v-contrato .ct-lay>.ct-prev{grid-column:2;grid-row:1/-1;position:sticky;top:var(--ct-topo,72px);margin-top:14px;display:flex;flex-direction:column;max-height:calc(100vh - var(--ct-topo,72px) - 96px);margin-bottom:0}
+  #v-contrato .ct-lay>.ct-prev{grid-column:2;grid-row:1/-1;position:sticky;top:var(--ct-topo,72px);margin-top:14px;display:flex;flex-direction:column;max-height:calc(100vh - var(--ct-topo,72px) - 38px);margin-bottom:0}
   #v-contrato .ct-prevb{cursor:default}#v-contrato .ct-prevb::after{display:none}
   #v-contrato .ct-prev .ct-paperwrap{max-height:none;flex:1 1 auto;min-height:0;background:#2a3040;padding:18px}
   #v-contrato .ct-prev .ct-paper{max-width:680px;margin:0 auto;padding:44px 48px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);border-radius:3px}
@@ -1314,7 +1314,7 @@ window.Contrato={
       el.innerHTML=html(); montado=true; ligar();
       desenharVenc(); desenharMeses(); mostraCfg();
     }
-    const cab=document.querySelector('header'); if(cab) el.style.setProperty('--ct-topo',(cab.offsetHeight+12)+'px');
+    const cab=document.querySelector('header'),larga=document.getElementById('cab'); if(cab) el.style.setProperty('--ct-topo',((cab.offsetHeight||(larga?larga.offsetHeight:0))+12)+'px');   /* no computador o topo fixo é o #cab */
     desenharSub(); desenharAps(); desenharQuartos(); desenharValores(); sincronizar(); atualizar(); desenharZap(); zapRefrescar();
     lib('jspdf').catch(()=>{}); lib('docx').catch(()=>{}); // pré-carrega para o botão responder rápido
   }

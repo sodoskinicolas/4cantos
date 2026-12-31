@@ -160,7 +160,6 @@ tr.cur td{background:var(--card2)}
  color:var(--blu);font-size:14px;font-weight:700;font-family:inherit;margin-bottom:12px}
 .note{font-size:11.5px;color:var(--mut);line-height:1.5;margin:10px 2px 0}
 .hidden{display:none}
-@media (min-width:1100px){body.vw-contrato .wrap,body.vw-contrato .hd,body.vw-contrato .cab{max-width:1260px}}
 .ovl.hidden{display:none}
 .ovl{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:22px}
 .ovl .box{width:100%;max-width:400px}
@@ -210,7 +209,7 @@ tr.cur td{background:var(--card2)}
 .vbadge.ko{background:rgba(248,113,113,.14);color:var(--red)}
 .vbadge.nd{background:var(--card2);color:var(--mut)}
 </style>
-<link rel="stylesheet" href="visual.css?v=2"><!-- visual de vidro -->
+<link rel="stylesheet" href="visual.css?v=3"><!-- visual de vidro -->
 </head>
 <body>
 <header id="topo">
@@ -248,9 +247,11 @@ tr.cur td{background:var(--card2)}
 </div>
 
 <nav id="barra"></nav>
+<!-- computador: menu fixo na lateral, no lugar da barra de baixo e dos botões do topo -->
+<aside id="lado"><div class="ldm"><img src="icon-192.png" alt="" width="36" height="36"><b>4Cantos</b></div><div class="ldn" id="ladoNav" role="navigation" aria-label="Telas"></div><div class="ldp" id="ladoPe"></div></aside>
 
 
-<script src="contrato.js?v=18"></script>
+<script src="contrato.js?v=19"></script>
 <script src="pix.js?v=5"></script>
 <script>/* sem o arquivo do Pix (falha de rede) o painel continua funcionando */
 window.Pix=window.Pix||{cartao:()=>'',selo:()=>'',resumo:()=>'',ligar(){},desligar(){},atualizar(){},mudou(){}};</script>
@@ -647,17 +648,19 @@ function vResumo(){
     <div class="sub">lucro · ${pc(s.marg,0)}%</div></div><span class="chev ${aberto?'up':''}"></span></div>
    <div class="bar"><i style="width:${p}%"></i></div>${aberto?apDetalheHTML(ap):''}</div>`;});
  h+=`${(()=>{const c=lerCopia();return c?`<button class="bigadd recup" onclick="recuperarCopia()">↺ Recuperar versão guardada (${esc(c.origem||'cópia')}, ${quandoTxt(Date.parse(c.em))})</button><button class="linkbt" onclick="if(confirm('Apagar a versão guardada? Os lançamentos atuais não mudam.')){try{localStorage.removeItem('4cantos_conflito')}catch(e){};render()}">descartar versão guardada</button>`:''})()}
- <p class="note">Toque em um apartamento para ver a DRE dele. Para lançar valores e dar baixa, toque no <b>+</b>. Backup e conta ficam nos três pontinhos, no alto. Tudo fica salvo neste aparelho e sincroniza com a nuvem quando você está conectado.</p>`;
+ <p class="note">Toque em um apartamento para ver a DRE dele. Para lançar valores e dar baixa, <span class="so-cel">toque no <b>+</b>. Backup e conta ficam nos três pontinhos, no alto.</span><span class="so-pc">use <b>Lançar</b>, no menu ao lado. Backup e conta ficam no pé do menu.</span> Tudo fica salvo neste aparelho e sincroniza com a nuvem quando você está conectado.</p>`;
  return h;
 }
 
 /* ---------- LANÇAMENTOS (sanfona) ---------- */
 function vLanc(){
  const mi=MESES.indexOf(MES);
- let h=`${Pix.cartao()}
+ const px=Pix.cartao(), so=/^\s*<button/.test(px);      /* só o botão de ligar o Pix: entra na fila dos botões */
+ let h=`${so?'':px}<div class="ferr">${so?px:''}
   <button class="bigadd" onclick="addAp()">+  Adicionar apartamento</button>`;
  /* em janeiro repete dezembro do ano anterior */
  if(mi>0||ANO>primeiroAno()) h+=`<button class="bigadd" style="background:var(--card2);border-color:var(--line);color:var(--tx)" onclick="repetirMes()">↻  Repetir valores de ${mi>0?NOMES[MESES[mi-1]]:'Dezembro de '+(ANO-1)}</button>`;
+ h+='</div>';
  DATA.forEach((ap,ai)=>{
   if(!ativoNo(ap,ANO,MES))return;
   const s=apStats(ap,MES), aberto=!!OPEN[ai], editando=!!EDIT[ai];
@@ -667,23 +670,24 @@ function vLanc(){
      <div class="sub"><span class="li">${s.ocup}/${s.nq} quartos</span><span>entrou ${num(s.recPg)}</span><span>saiu ${num(s.cusPg)}</span></div></div>
     <div class="rt"><div class="v ${s.caixa>=0?'':'r'}">${brl(s.caixa)}</div><div class="sub">caixa</div></div><span class="chev ${aberto?'up':''}"></span></div>`;
   if(aberto){
+   if(!editando)h+='<div class="lado2"><div class="ld">';
    h+=`<div class="sub-h"><span>${editando?'Editando apartamento':'Aluguéis'}</span>
      <span class="iconbt ${editando?'on':''}" onclick="toggleEdit(${ai})">${editando?'✓ concluir':'✎ editar'}</span></div>`;
    if(editando){
     h+=`<div class="rows">
      <div class="row"><div class="info"><div class="d">Nome do apartamento</div></div>
-      <input class="txt" value="${esc(ap.nome)}" onchange="setApNome(${ai},this.value)"></div>`;
+      <input class="txt" value="${esc(ap.nome)}" onchange="setApNome(${ai},this.value)"></div></div><div class="lado2"><div class="ld rows"><div class="sub-h so-2"><span>Integrantes e quartos</span></div>`;
     ap.quartos.forEach((q,qi)=>{if(!ativoNo(q,ANO,MES))return;
      h+=`<div class="row">
       <input class="txt" placeholder="Nome do integrante" value="${esc(q.inquilino)}" onchange="setInq(${ai},${qi},this.value)">
       <input class="txt sm" value="${esc(q.quarto)}" onchange="setQNome(${ai},${qi},this.value)">
       <button class="del" onclick="delQ(${ai},${qi})">×</button></div>`;});
     h+=`<button class="addbt" onclick="addQ(${ai})">+ adicionar integrante / quarto</button>`;
-    h+=`<div class="sub-h"><span>Categorias de despesa</span></div>`;
+    h+=`</div><div class="ld"><div class="sub-h"><span>Categorias de despesa</span></div><div class="rows">`;
     ap.custos.forEach((x,ci)=>{if(!ativoNo(x,ANO,MES))return;
      h+=`<div class="row"><input class="txt" value="${esc(x.nome)}" onchange="setCNome(${ai},${ci},this.value)">
       <button class="del" onclick="delC(${ai},${ci})">×</button></div>`;});
-    h+=`<button class="addbt" onclick="addC(${ai})">+ adicionar despesa</button>`;
+    h+=`<button class="addbt" onclick="addC(${ai})">+ adicionar despesa</button></div></div></div><div class="rows">`;
     /* já excluído de um mês em diante (este mês ainda é dele): dá para desfazer */
     const fim=fimDe(ap);
     if(fim!=null) h+=`<div class="row"><div class="info"><div class="t">Excluído</div><div class="d">de ${mesTxt(fim+1)} em diante</div></div>
@@ -698,14 +702,14 @@ function vLanc(){
         oninput="valInput(this)" onchange="setV('q',${ai},${qi},this.value)">
       <button class="clr" onclick="clr('q',${ai},${qi})" title="apagar">×</button>
       <div class="pill ${st==='ok'?'ok':st==='pa'?'pa':''}${POP==='q'+ai+'-'+qi?' pop':''}" onclick="cyclePg('q',${ai},${qi})">${st==='ok'?'RECEBIDO':st==='pa'?'PARCIAL':'PENDENTE'}</div></div>`;});
-    h+=`</div><div class="sub-h"><span>Despesas</span></div><div class="rows">`;
+    h+=`</div></div><div class="ld"><div class="sub-h"><span>Despesas</span></div><div class="rows">`;
     ap.custos.forEach((x,ci)=>{if(!ativoNo(x,ANO,MES))return;const c=cel(x,MES);const st=statusPg(c);
      h+=`<div class="row"><div class="info"><div class="t">${esc(x.nome)}</div>${(tx=>tx?'<div class="d">'+tx+'</div>':'')([st==='pa'?'pago '+brl(pagoVal(c)):'',Pix.selo('c',ai,ci)].filter(Boolean).join(' · '))}</div>
       <input class="val" inputmode="text" placeholder="R$ 0,00" value="${inMoney(c.v)}" onfocus="this.select()"
         oninput="valInput(this)" onchange="setV('c',${ai},${ci},this.value)">
       <button class="clr" onclick="clr('c',${ai},${ci})" title="apagar">×</button>
       <div class="pill ${st==='ok'?'ko':st==='pa'?'pa':''}${POP==='c'+ai+'-'+ci?' pop':''}" onclick="cyclePg('c',${ai},${ci})">${st==='ok'?'PAGO':st==='pa'?'PARCIAL':'PENDENTE'}</div></div>`;});
-    h+=`</div>`;
+    h+=`</div></div></div>`;
    }
   }
   h+=`</div>`;});
@@ -865,21 +869,24 @@ function vDre(){
   for(const k in d.linhas)acc.linhas[k]=(acc.linhas[k]||0)+d.linhas[k];}
  acc.lucro=acc.receita-acc.custo;acc.marg=acc.receita?acc.lucro/acc.receita:0;
  const cats=[...new Set(sel.flatMap(a=>a.custos.filter(c=>ativoNo(c)).map(c=>c.nome)))];
+ /* computador: no consolidado, uma coluna por apartamento depois do total (no celular elas ficam escondidas) */
+ const lista=DRESEL==='TODOS'&&apsNo(ANO,MES).length>1?apsNo(ANO,MES).map(a=>({a,d:dreOf([a],MES)})):[];
+ const cada=(f,g,t)=>lista.map(x=>`<${t||'td'} class="pcol">${g?g(x.a):f(x.d)}</${t||'td'}>`).join('');
  let h=`<div class="seg">
   <button class="${DRESEL==='TODOS'?'on':''}" onclick="DRESEL='TODOS';render()">Consolidado</button>`+
   apsNo().map(a=>`<button class="${DRESEL===a.id?'on':''}" onclick="DRESEL='${a.id}';render()">${esc(a.nome)}</button>`).join('')+
- `</div><div class="card"><table>
-  <tr><th>Linha</th><th>${NOMES[MES]}</th><th>Acum. ${ANO}</th></tr>
-  <tr><td>Receita bruta (aluguéis)</td><td class="g">${brl(mes.receita)}</td><td class="g">${brl(acc.receita)}</td></tr>`;
+ `</div><div class="card"><div class="tscroll"><table class="dre">
+  <tr><th>Linha</th><th>${lista.length?'<span class="so-pc">Total de </span>':''}${NOMES[MES]}</th><th>Acum. ${ANO}</th>${cada(null,a=>esc(a.nome),'th')}</tr>
+  <tr><td>Receita bruta (aluguéis)</td><td class="g">${brl(mes.receita)}</td><td class="g">${brl(acc.receita)}</td>${cada(d=>`<span class="g">${brl(d.receita)}</span>`)}</tr>`;
  /* despesa negativa = crédito/estorno: mostra "+R$ 130" em verde em vez de "(−) … -R$ 130" */
  const dv=v=>v<0?`<span class="g">+${brl(-v)}</span>`:brl(v);
  cats.forEach(k=>{
-  h+=`<tr class="sb"><td>(−) ${esc(k)}</td><td>${dv(mes.linhas[k]||0)}</td><td>${dv(acc.linhas[k]||0)}</td></tr>`;});
- h+=`<tr><td><b>Custo total</b></td><td class="r">${brl(mes.custo)}</td><td class="r">${brl(acc.custo)}</td></tr>
+  h+=`<tr class="sb"><td>(−) ${esc(k)}</td><td>${dv(mes.linhas[k]||0)}</td><td>${dv(acc.linhas[k]||0)}</td>${cada(d=>k in d.linhas?dv(d.linhas[k]):'<span class="m">—</span>')}</tr>`;});
+ h+=`<tr><td><b>Custo total</b></td><td class="r">${brl(mes.custo)}</td><td class="r">${brl(acc.custo)}</td>${cada(d=>`<span class="r">${brl(d.custo)}</span>`)}</tr>
   <tr class="tot"><td>Lucro líquido</td><td class="${mes.lucro>=0?'g':'r'}">${brl(mes.lucro)}</td>
-   <td class="${acc.lucro>=0?'g':'r'}">${brl(acc.lucro)}</td></tr>
-  <tr class="sb"><td>Margem líquida</td><td>${pc(mes.marg,1)}%</td><td>${pc(acc.marg,1)}%</td></tr>
-  </table></div>
+   <td class="${acc.lucro>=0?'g':'r'}">${brl(acc.lucro)}</td>${cada(d=>`<span class="${d.lucro>=0?'g':'r'}">${brl(d.lucro)}</span>`)}</tr>
+  <tr class="sb"><td>Margem líquida</td><td>${pc(mes.marg,1)}%</td><td>${pc(acc.marg,1)}%</td>${cada(d=>pc(d.marg,1)+'%')}</tr>
+  </table></div></div>
   <p class="note">DRE por competência: considera tudo que foi lançado no mês, pago ou não. O regime de caixa (o que entrou e saiu de fato) está na aba Fluxo. Para ver cada aluguel e despesa, toque no apartamento na aba Resumo.</p>`;
  return h;
 }
@@ -892,7 +899,7 @@ function vFluxo(){
  let acc=0;
  /* gráfico: barras lado a lado (entrou × saiu) em vez de empilhadas; tabela sem "R$" em cada
     célula (o título diz R$) para caber em celular pequeno sem cortar a coluna Acum. */
- let h=`<h2 class="sec">Fluxo de caixa ${ANO} · realizado</h2>
+ let h=`<div class="duas"><div><h2 class="sec">Fluxo de caixa ${ANO} · realizado</h2>
   <div class="card"><div class="chart">`+
   ativos.map(r=>`<div class="${r.m===MES?'cur':''}"><b style="height:${Math.max(0,r.recPg)/max*100}%"></b><u style="height:${Math.max(0,r.cusPg)/max*100}%"></u></div>`).join('')+
   `</div><div class="chartx">`+ativos.map(r=>`<span class="${r.m===MES?'cur':''}">${r.m}</span>`).join('')+`</div>
@@ -927,7 +934,7 @@ function vFluxo(){
   L.slice(0,MAX).forEach(p=>g+=linha(p));
   if(L.length>MAX) g+=`<div class="row"><div class="info"><div class="d">mostrando ${MAX} de ${L.length} — escolha um mês anterior para ver menos</div></div></div>`;
   return g+`</div></div>`;};
- h+=`<h2 class="sec">Pendências até ${NOMES[MES]} de ${ANO}</h2>`+grupo(true)+grupo(false);
+ h+=`</div><div><h2 class="sec">Pendências até ${NOMES[MES]} de ${ANO}</h2>`+grupo(true)+grupo(false)+'</div></div>';
  POP=null;
  return h;
 }
@@ -970,13 +977,14 @@ function viabMoney(i,key,label){const s=VIAB[i];
     oninput="valInput(this)" onchange="setViab(${i},'${key}',parseVal(this.value))"></div>`;
 }
 function vViab(){
- let h=`<button class="bigadd" onclick="addViab()">+  Novo estudo de apartamento</button>`;
- if(VIAB.length) h+=`<h2 class="sec">Retorno sobre o investimento · horizonte</h2>
+ let h=`<div class="ferr"><button class="bigadd" onclick="addViab()">+  Novo estudo de apartamento</button>`;
+ if(VIAB.length) h+=`<div class="hor"><h2 class="sec">Retorno sobre o investimento · horizonte</h2>
   <div class="seg">
    <button class="${VIABPER===6?'on':''}" onclick="VIABPER=6;render()">6 meses</button>
    <button class="${VIABPER===12?'on':''}" onclick="VIABPER=12;render()">12 meses</button>
    <button class="${VIABPER===30?'on':''}" onclick="VIABPER=30;render()">30 meses</button>
-  </div>`;
+  </div></div>`;
+ h+='</div>';
  if(!VIAB.length) h+=`<p class="note">Cadastre um apartamento que você está pensando em alugar para sublocar por quartos. Informe o aluguel e as despesas, quantos quartos ele já tem (padrão) e quantos dá para fazer dividindo. O painel divide o custo pelos quartos padrão para achar o <b>valor por quarto</b>, multiplica pelos quartos a fazer e mostra o lucro. <b>Aprovado</b> com margem de 40% ou mais, ou lucro acima de R$ 2.000/mês.</p>`;
  VIAB.forEach((s,i)=>{
   const c=viabCalc(s), aberto=!!VIABOPEN[i];
@@ -986,7 +994,7 @@ function vViab(){
      <div class="sub">${c.custo>0?`<span>${c.padrao}→${c.fazer} quartos</span><span>margem ${pc(c.marg,0)}%</span><span>${brl(c.valorQuarto)}/quarto</span>`:'informe o aluguel e as despesas'}</div></div>
     <div class="rt"><div class="v ${c.lucro>=0?'':'r'}">${brl(c.lucro)}</div><div class="sub">lucro/mês</div></div><span class="chev ${aberto?'up':''}"></span></div>`;
   if(aberto){
-   h+=`<div class="rows">
+   h+=`<div class="lado2"><div class="ld rows">
      <div class="row"><div class="info"><div class="d">Nome / referência do apartamento</div></div>
       <input class="txt" placeholder="ex.: 302 - Centro" value="${esc(s.nome)}" onchange="setViab(${i},'nome',this.value)"></div>
      <div class="row"><div class="info"><div class="t">Quartos padrão</div><div class="d">quantos quartos o ap já tem</div></div>
@@ -1010,7 +1018,7 @@ function vViab(){
     +viabMoney(i,'invReforma','Reformas')
     +viabMoney(i,'invFinanceiro','Custos financeiros')
     +`</div>
-    <div class="dtl">
+    <div class="ld res"><div class="dtl">
      <div class="dr"><span class="nm">Custo total mensal (aluguel + despesas)</span><span class="vl r">${brl(c.custo)}</span></div>
      <div class="dr tt"><span class="nm">Valor por quarto ${c.manual?'(manual)':'(custo ÷ '+c.padrao+')'}</span><span class="vl b">${brl(c.valorQuarto)}</span></div>
      <div class="dr"><span class="nm">Faturamento (${brl(c.valorQuarto)} × ${c.fazer})</span><span class="vl g">${brl(c.fat)}</span></div>
@@ -1027,7 +1035,7 @@ function vViab(){
      <div class="dr tt"><span class="nm">ROI (sobre o investimento)</span><span class="vl ${r.roi==null?'m':r.roi>=0?'g':'r'}">${r.roi!=null?pc(r.roi,0)+'%':'sem investimento'}</span></div>
      <div class="dr"><span class="nm">TIR mensal</span><span class="vl ${r.tirM==null?'m':'b'}">${r.tirM!=null?pc(r.tirM,1)+'%':'—'}</span></div>
      <div class="dr"><span class="nm">TIR ao ano (equivalente)</span><span class="vl ${r.tirA==null?'m':'b'}">${r.tirA!=null?pc(r.tirA,0)+'%':'—'}</span></div>
-    </div>`;})()
+    </div></div></div>`;})()
     +`<button class="addbt" style="color:var(--red);border-color:rgba(248,113,113,.3)" onclick="delViab(${i})">excluir estudo</button>`;
   }
   h+=`</div>`;
@@ -1068,16 +1076,23 @@ const icone=v=>`<svg viewBox="0 0 24 24">${TELAS[v][1]}</svg>`;
 function vai(v){fechaPop();FEITAS.clear();VIEW=v;window.scrollTo(0,0);render();}
 document.getElementById('barra').innerHTML=['resumo','dre','lanc','fluxo','contrato'].map(v=>
  `<button data-v="${v}" onclick="vai('${v}')"${v==='lanc'?' class="mais" aria-label="Lançar"':''}>${icone(v)}${v==='lanc'?'':'<span>'+TELAS[v][0]+'</span>'}</button>`).join('');
+document.getElementById('ladoNav').innerHTML=['lanc','resumo','dre','fluxo','contrato','viab'].map(v=>
+ `<button data-v="${v}" onclick="vai('${v}')"${v==='lanc'?' class="mais"':''}>${icone(v)}<span>${TELAS[v][0]}</span></button>`).join('');
 let POPDE=null;
 function fechaPop(){document.querySelectorAll('.pop,.popf').forEach(e=>e.classList.add('hidden'));
  if(POPDE){POPDE.setAttribute('aria-expanded','false');POPDE=null;}}
-function abrePop(id,de){const p=document.getElementById(id),aberto=!p.classList.contains('hidden');fechaPop();if(aberto)return;
- if(id==='popMenu')p.innerHTML=['resumo','lanc','dre','fluxo','viab','contrato'].map(v=>`<button class="${v===VIEW?'on':''}" onclick="vai('${v}')">${icone(v)}${TELAS[v][0]}</button>`).join('');
- if(id==='popMais')p.innerHTML=`<button onclick="fechaPop();exportar()"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg>Fazer backup</button>
+/* backup e conta: nos três pontinhos (celular) e no pé do menu lateral (computador) */
+const acoesConta=()=>`<button onclick="fechaPop();exportar()"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg>Fazer backup</button>
   <button onclick="fechaPop();importar()"><svg viewBox="0 0 24 24"><path d="M12 16V5M7.500 9L12 4.500 16.500 9M5 20h14"/></svg>Restaurar backup</button>
   <button onclick="fechaPop();${USER?'sair()':SB?'telaLogin()':'telaConfig()'}"><svg viewBox="0 0 24 24">${USER?'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.500 8l4 4-4 4M19 12H9.500"/>':'<path d="M7 18.500a4 4 0 0 1-.6-7.950 5.600 5.600 0 0 1 10.900 1A3.500 3.500 0 0 1 17 18.500z"/>'}</svg>${USER?'Sair da conta':SB?'Entrar na nuvem':'Conectar à nuvem'}</button>`;
- p.style.top=Math.round(de.getBoundingClientRect().bottom+8)+'px';
- p.classList.remove('hidden');document.getElementById('popFundo').classList.remove('hidden');POPDE=de;de.setAttribute('aria-expanded','true');}
+function abrePop(id,de){const p=document.getElementById(id),aberto=!p.classList.contains('hidden');fechaPop();if(aberto)return;
+ if(id==='popMenu')p.innerHTML=['resumo','lanc','dre','fluxo','viab','contrato'].map(v=>`<button class="${v===VIEW?'on':''}" onclick="vai('${v}')">${icone(v)}${TELAS[v][0]}</button>`).join('');
+ if(id==='popMais')p.innerHTML=acoesConta();
+ const r=de.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';
+ p.classList.remove('hidden');
+ /* no computador o mês não fica no meio da tela: a janelinha abre embaixo dele */
+ if(id==='popMes'){const w=p.offsetWidth;p.style.marginLeft='0';p.style.left=Math.round(Math.max(15,Math.min(innerWidth-w-15,r.left+r.width/2-w/2)))+'px';}
+ document.getElementById('popFundo').classList.remove('hidden');POPDE=de;de.setAttribute('aria-expanded','true');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&POPDE){const b=POPDE;fechaPop();b.focus();}});
 /* setas do mês: atravessam o ano quando ele está na lista (dez/2026 → jan/2027) */
 function mesVizinho(d){const i=MESES.indexOf(MES)+d,y=ANO+(i<0?-1:i>11?1:0);return anosDisponiveis().includes(y)?{y,m:MESES[(i+12)%12]}:null;}
@@ -1085,7 +1100,7 @@ function andaMes(d){const z=mesVizinho(d);if(!z)return;MES=z.m;if(z.y!==ANO)troc
 /* rolou a página: o topo fecha e mostra mês e caixa no lugar da marca */
 function topoRola(){const t=document.getElementById('topo'),c=document.getElementById('cab');
  t.classList.toggle('rolou',window.scrollY>4);const curto=window.scrollY>c.offsetHeight-10;
- t.classList.toggle('fino',curto);document.body.classList.toggle('desceu',window.scrollY>90);t.querySelector('.curto').tabIndex=curto?0:-1;}
+ t.classList.toggle('fino',curto);document.body.classList.toggle('desceu',window.scrollY>90);document.body.classList.toggle('rolou',window.scrollY>4);t.querySelector('.curto').tabIndex=curto?0:-1;}
 window.addEventListener('scroll',topoRola,{passive:true});
 
 /* ---------- render ---------- */
@@ -1131,7 +1146,8 @@ function render(){
   }
   else el.classList.add('hidden');});
  ANIM=null;POP=null;LASTVIEW=VIEW;
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
+ document.querySelectorAll('[data-v]').forEach(b=>{const on=b.dataset.v===VIEW;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+ const pe=document.getElementById('ladoPe'),ac=acoesConta();if(pe._h!==ac){pe.innerHTML=ac;pe._h=ac;}
  if(FOCUS_NEXT!=null){
   const fl=[...document.querySelectorAll('#v-'+VIEW+' input')].filter(x=>x.offsetParent!==null);
   const n=fl[FOCUS_NEXT];FOCUS_NEXT=null;

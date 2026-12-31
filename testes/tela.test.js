@@ -178,6 +178,23 @@ const PAINEL=()=>({aps:[
   await js("[...document.querySelectorAll('#ct_estado .ct-chip')].find(b=>b.textContent==='Nome completo').click();return 1;");assert.deepEqual(await ab(),[false,true,false,false,false,false,false]);await ate("document.activeElement.id==='ct_nome'",'levar ao nome');
   await poe(MORADOR);await escolheQuarto(0,0);await poe({end:'Rua Inventada, 10'});await js('render();return 1;');assert.equal((await ab())[1],true,'a sincronização fechou a etapa');assert.equal((await sit())[1],'preenchido');
   await js("document.getElementById('ct_prevb').click();return 1;");assert.equal(await js("document.querySelector('.ct-paperwrap').offsetParent!==null"),true);});
+ await teste('computador: menu na lateral no lugar da barra, topo preso com o mês, e nada vazando em nenhuma largura',async()=>{try{
+  await abre();const vis=()=>js("return ['lado','topo','barra'].map(i=>getComputedStyle(document.getElementById(i)).display!=='none').join()");
+  for(const [w,quer] of [[390,'false,true,true'],[800,'false,true,true'],[1023,'false,true,true'],[1024,'true,false,false'],[1440,'true,false,false']]){
+   await tamanho(w,900);assert.equal(await vis(),quer,w+'px');
+   for(const v of ['lanc','resumo','dre','fluxo','viab','contrato']){await js(`OPEN={0:true,1:true};DREOPEN={0:true};vai('${v}');return 1;`);
+    assert.deepEqual(await js("const V=innerWidth,r=[];if(document.documentElement.scrollWidth>V)r.push('rola de lado '+document.documentElement.scrollWidth);document.querySelectorAll('.wrap .card,.wrap .ct-card,.cab>*,.cab .saldo').forEach(e=>{const b=e.getBoundingClientRect();if(b.width&&(b.right>V||b.left<(V>=1024?200:0)))r.push('vaza '+e.className);});return r;"),[],w+'px '+v);}}
+  /* o menu lateral troca de tela, marca onde está e o topo continua à vista ao rolar */
+  await js("document.querySelector('#ladoNav [data-v=lanc]').click();return 1;");assert.equal(await js("return VIEW+'|'+[...document.querySelectorAll('#ladoNav [aria-current=page]')].map(b=>b.dataset.v)"),'lanc|lanc');
+  await js("scrollTo(0,400);return 1;");await dorme(60);assert.equal(await js("return Math.round(document.getElementById('cab').getBoundingClientRect().top)"),0);
+  assert.equal(await js("return document.querySelectorAll('#ladoPe button').length"),3);
+  /* aluguéis e despesas do apartamento aberto ficam lado a lado */
+  assert.equal(await js("const L=[...document.querySelector('.lado2').children].map(e=>e.getBoundingClientRect());return L.length===2&&Math.abs(L[0].top-L[1].top)<2&&L[1].left>=L[0].right-1"),true);
+  /* DRE: a soma das colunas dos apartamentos é o total do mês */
+  await js("DRESEL='TODOS';vai('dre');return 1;");assert.equal(await js("const n=t=>+t.replace(/[^0-9-]/g,'');const c=[...document.querySelector('tr.tot').cells].map(x=>n(x.textContent));return c.length>4&&c.slice(3).reduce((a,b)=>a+b,0)===c[1]"),true);
+  /* a escolha do mês abre embaixo do botão, dentro da tela */
+  await js("document.getElementById('ctxLbl').click();return 1;");assert.equal(await js("const p=document.getElementById('popMes').getBoundingClientRect(),b=document.getElementById('ctxLbl').getBoundingClientRect();return p.top>=b.bottom&&p.right<=innerWidth&&Math.abs((p.left+p.right-b.left-b.right)/2)<40"),true);await js("fechaPop();return 1;");
+ }finally{await tamanho(390,844);}});
  await teste('setas do mês atravessam o ano e param no fim da lista',async()=>{await abre();const m=()=>js("document.getElementById('ctxLbl').textContent");assert.equal(await m(),'Dezembro de 2026');
   await js("document.getElementById('mesPro').click();return 1;");assert.equal(await m(),'Janeiro de 2027');await js("document.getElementById('mesAnt').click();return 1;");assert.equal(await m(),'Dezembro de 2026');
   await js("MES='JAN';render();return 1;");assert.equal(await js("document.getElementById('mesAnt').disabled"),true);await js("andaMes(-1);return 1;");assert.equal(await m(),'Janeiro de 2026');});

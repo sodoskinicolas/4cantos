@@ -47,6 +47,9 @@ mostram os mesmos lançamentos, com sincronização em tempo real.
 
 No celular, use *Adicionar à tela de início* para o painel abrir como aplicativo.
 
+A tela se adapta à largura (fim do `visual.css`): até 759 px é uma coluna, com a barra embaixo; de 760 a 1023 px são duas colunas;
+a partir de 1024 px o menu fica fixo na lateral e o mês e o caixa ficam presos no alto; a partir de 1280 px o contrato aparece ao lado da folha.
+
 ## Estrutura
 
 | Arquivo | Função |

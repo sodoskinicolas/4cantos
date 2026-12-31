@@ -133,7 +133,7 @@ h2.sec{color:#eef5fc;margin:26px 2px 13px;text-shadow:0 1px 8px rgba(2,20,36,.75
 .seg button,.bigadd,.bigadd.pxligar,.bigadd.recup{background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
 .seg button{color:#fff;font-size:14px;font-weight:500;padding:11px 16px}
 .bigadd{color:#fff;font-size:15px;font-weight:600;min-height:48px;padding:12px 16px}
-#v-lanc>.bigadd:first-child,#v-lanc>.card:first-child,#v-viab>.bigadd:first-child{margin-top:20px}
+#v-lanc>.ferr:first-child,#v-lanc>.card:first-child,#v-viab>.ferr:first-child{margin-top:20px}
 .pxi{color:var(--ouro)}
 .linkbt{color:#e3edf7;font-size:13px}
 .mchip.on,.seg button.on,body #v-contrato .ct-chip[aria-pressed=true],body #v-contrato .ct-seg button[aria-pressed=true]{background:var(--ouro);border-color:rgba(255,255,255,.5);color:var(--tinta);font-weight:700}
@@ -148,7 +148,7 @@ h2.sec{color:#eef5fc;margin:26px 2px 13px;text-shadow:0 1px 8px rgba(2,20,36,.75
 .iconbt.on,.pxb button.ok{background:rgba(240,196,120,.22);border-color:rgba(240,205,141,.55);color:#ffe0a8}
 .del{background:rgba(255,150,140,.18);border-color:rgba(255,196,191,.32);color:#ffdcd8}
 .addbt{background:rgba(226,240,252,.06)}
-.vbadge{display:inline-block;padding:3px 9px;font-size:10px;letter-spacing:.06em;margin:0 0 2px;vertical-align:3px}
+.vbadge{display:inline-block;padding:3px 9px;font-size:10px;letter-spacing:.06em;margin:0 0 2px 8px;vertical-align:3px}
 .vbadge.ok,body #v-contrato .ct-tag,body #v-contrato .ct-st.ok,body #v-contrato .ct-pronto,body #v-contrato .ct-alerts li.ok{background:rgba(60,190,140,.24);color:#9df3cf}
 .vbadge.ko,body #v-contrato .ct-tag.ko,body #v-contrato .ct-st.ko,body #v-contrato .ct-falta,body #v-contrato .ct-alerts li.ko{background:rgba(255,150,140,.20);color:#ffdcd8}
 body #v-contrato .ct-alerts li:not(.ok):not(.ko),body #v-contrato .ct-caulanc{background:rgba(240,196,120,.18)}
@@ -156,7 +156,7 @@ body #v-contrato .ct-alerts li:not(.ok):not(.ko),body #v-contrato .ct-caulanc{ba
 /* ---- campos: vidro mais claro que o cartão ---- */
 .val,.txt,.anosel,.pxe select,.ovl input,body #v-contrato input:not([type=checkbox]),body #v-contrato select,body #v-contrato textarea#ct_msg,body #v-contrato .ct-msg textarea{
  background-color:var(--campo);border-color:rgba(255,255,255,.30);border-radius:14px;color:#fff}
-.val{width:106px;padding:9px 7px;font-weight:600;letter-spacing:-.02em}
+.val{width:106px;min-width:102px;padding:9px 5px;font-weight:600;letter-spacing:-.02em}
 .val::placeholder,.txt::placeholder,.ovl input::placeholder,body #v-contrato input::placeholder{color:#d3e1ee;opacity:1}
 .anosel{border-radius:999px;padding:9px 28px 9px 15px;font-size:16px;min-height:40px}
 .anosel.outro{border-color:rgba(246,207,140,.7)}
@@ -166,11 +166,12 @@ select option,select optgroup{background:#12304a;color:#fff}      /* lista abert
 th{font-weight:600;letter-spacing:.1em}th,td{padding:11px 12px}
 table td:first-child,table th:first-child{padding-left:18px}table td:last-child,table th:last-child{padding-right:18px}
 table.tnum th,table.tnum td{padding:11px 7px}table.tnum td:first-child,table.tnum th:first-child{padding-left:16px}table.tnum td:last-child,table.tnum th:last-child{padding-right:16px}
+table.dre td:not(:first-child){white-space:nowrap}      /* o menos não se separa do valor */
 tr.cur td{background:rgba(226,240,252,.12)}
 .dtl{padding:4px 18px 16px}.dtl .dr{border-bottom-color:rgba(226,240,252,.15);font-size:13.5px;padding:5px 0}
 .chart{padding-top:20px}.chart div b{background:#5fd6a6}.chart div u,.legend .lr{background:#f3a79f}.legend .lg{background:#5fd6a6}
 .chart div:not(.cur) b,.chart div:not(.cur) u{opacity:.62}
-#v-fluxo>h2.sec:first-child{margin-top:22px}
+#v-fluxo .duas>div>h2.sec{margin-top:22px}#v-viab .val{width:124px}#v-viab .row .t,#v-viab .dtl .nm{white-space:normal}
 
 /* ---- barra de baixo, com o "+" dourado saltado ---- */
 nav{height:calc(66px + env(safe-area-inset-bottom));padding:0 max(0px,calc((100% - 560px)/2)) env(safe-area-inset-bottom);align-items:flex-start;
@@ -204,6 +205,7 @@ body #v-contrato .ct-and summary small,body #v-contrato .ct-prevb .ct-st{padding
 body #v-contrato .ct-and summary small.ok{background:rgba(60,190,140,.24);color:#9df3cf}
 body #v-contrato .ct-and summary small.nd{background:rgba(226,240,252,.13);color:#e0ebf6}
 body #v-contrato .ct-subc,body #v-contrato .ct-and .ct-zlista{padding:4px 18px 20px}
+body #v-contrato #ct_sub_cidade{padding-left:9px;padding-right:6px;letter-spacing:-.01em}   /* "Curitiba, Paraná" inteiro em 390 */
 body #v-contrato .ct-h{font-size:12.5px;font-weight:600;letter-spacing:.16em;color:#dbe8f4}
 body #v-contrato .ct-chip,body #v-contrato .ct-limpar{border-radius:999px;color:#fff;background:rgba(226,240,252,.15);border-color:rgba(255,255,255,.28)}
 body #v-contrato .ct-chip{padding:10px 15px}
@@ -222,7 +224,98 @@ body #v-contrato .ct-zbtns .wa{background:#25d366;border-color:#25d366;color:#06
 body #v-contrato .ct-zbtns .ok{background:rgba(60,190,140,.24);border-color:rgba(127,233,189,.4);color:#9df3cf}
 body #v-contrato .ct-zchip.ab{color:#ffe0a3}body #v-contrato .ct-zchip.ok{color:var(--grn)}body #v-contrato .ct-zchip.no{color:var(--red)}
 body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:999px}
-@media (min-width:1100px){body #v-contrato .ct-prev .ct-paperwrap{background:rgba(2,18,33,.45);border-radius:14px}}
+@media (min-width:1280px){body #v-contrato .ct-prev .ct-paperwrap{background:rgba(2,18,33,.45);border-radius:14px}}
+
+/* ==== TELA LARGA ====
+   até 759   celular: uma coluna
+   760+      tablet e janela média: duas colunas, ainda com a barra de baixo
+   1024+     computador: menu fixo na lateral, topo de uma linha só (título, mês, caixa) sempre à vista
+   1280+     contrato ao lado da folha (contrato.js) e mais respiro */
+#lado,.pcol,.so-pc,.so-2{display:none}
+@media (min-width:760px){
+ .wrap,.cab,.hd{max-width:960px;padding-left:24px;padding-right:24px}
+ .pop{left:max(24px,calc(50% - 456px))}.pop.dir{right:max(24px,calc(50% - 456px))}
+ .sub-h.so-2{display:flex}
+ /* Resumo: lucro e ocupação lado a lado, depois aluguéis e despesas, depois os apartamentos */
+ #v-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+ #v-resumo.hidden{display:none}
+ #v-resumo>h2,#v-resumo>.note,#v-resumo>.recup,#v-resumo>.linkbt{grid-column:1/-1}
+ #v-resumo>.heroi{grid-column:1;grid-row:1}
+ #v-resumo>.placa-l{grid-column:2;grid-row:1;align-self:end;margin-bottom:26px}
+ #v-resumo>.pxligar{grid-column:1/-1;margin-top:0!important;margin-bottom:15px}
+ /* dentro do cartão aberto: aluguéis | despesas, integrantes | categorias, estudo | resultado */
+ .lado2,.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lado2>.ld+.ld{border-left:1px solid var(--line)}
+ .lado2 .rows,.lado2.rows,.lado2>.rows{border-top:0}
+ .lado2>.ld>.sub-h:first-child{height:56px;padding-top:0;padding-bottom:0}.lado2 .sub-h .iconbt{padding:9px 14px}
+ .duas{column-gap:16px;align-items:start}
+ .res .dtl:first-child{border-top:0;padding-top:12px}
+ .res .dtl .dr{font-size:14px;padding:8px 0}
+ /* botões de ação numa linha, do tamanho do texto */
+ .ferr{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:15px}
+ .ferr .bigadd{width:auto;margin:0;padding:11px 20px;min-height:44px}
+ .ferr .hor{order:-1;flex:1 1 auto}.ferr .hor h2.sec{margin-top:4px}.ferr .hor .seg{padding-bottom:0}
+}
+@media (min-width:1024px){
+ body{padding-left:212px;padding-bottom:40px;min-height:100vh}
+ #topo,nav{display:none}
+ body::after,body.denso::after,body.desceu::after{opacity:1}      /* aqui os apartamentos do Resumo caem na frente do sol */
+ .selo:not(.fal){background:rgba(18,92,72,.62)}.selo.fal{background:rgba(96,70,28,.55)}
+ .so-pc{display:inline}.so-cel{display:none}
+ .wrap,.cab{max-width:1360px;padding-left:28px;padding-right:28px}
+ /* menu lateral */
+ #lado{position:fixed;z-index:35;left:0;top:0;bottom:0;width:212px;display:flex;flex-direction:column;gap:22px;padding:20px 14px 16px;overflow-y:auto;
+  background:linear-gradient(180deg,rgba(74,106,134,.42),rgba(40,68,94,.46));-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border-right:1px solid rgba(255,255,255,.22)}
+ .ldm{display:flex;align-items:center;gap:11px;padding:0 6px;font-size:18px;letter-spacing:-.02em}.ldm img{border-radius:50%}
+ .ldn,.ldp{display:flex;flex-direction:column;gap:4px}.ldp{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
+ #lado button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:15px;background:none;color:#e6f0f9;font:inherit;font-size:15px;font-weight:500;text-align:left;transition:background-color .15s}
+ #lado svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ #lado .ldp button{min-height:38px;font-size:13.5px;color:#d3e1ee}#lado .ldp svg{width:18px;height:18px}
+ #lado .ldn button.on{background:rgba(226,240,252,.16);border-color:rgba(255,255,255,.24);color:var(--ouro);font-weight:600}
+ #lado .ldn button.mais,#lado .ldn button.mais.on{justify-content:center;gap:8px;min-height:46px;margin-bottom:12px;border-radius:99px;background:var(--ouro);border-color:rgba(255,244,220,.55);color:var(--tinta);font-weight:700}
+ #lado .ldn button.mais.on{box-shadow:0 0 0 3px rgba(233,194,125,.34)}
+ /* topo: uma linha, presa no alto */
+ .cab{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;min-height:76px}
+ .cab::before{content:"";position:absolute;z-index:-1;inset:0 calc((100% - 100vw + 212px)/2);opacity:0;transition:opacity .2s;background:linear-gradient(180deg,#07233b,#0f2f4a);border-bottom:1px solid rgba(255,255,255,.18)}
+ body.rolou .cab::before{opacity:1}
+ .tit{display:contents}.tt{order:1;margin-right:auto}.mesnav{order:2;margin:0;gap:4px}.saldo{order:3;height:40px;font-size:14.5px;padding:0 16px 0 14px}
+ .mesat{font-size:19px;min-width:216px}
+ .heroi{padding-top:12px}
+ .val{width:122px;padding-left:8px;padding-right:8px}
+ .chart{height:190px}.chart div b,.chart div u{max-width:20px}
+ .pop{left:auto}.seg{flex-wrap:wrap}
+ /* DRE: uma coluna por apartamento */
+ .pcol{display:table-cell}
+ table.dre th{white-space:normal;vertical-align:bottom;line-height:1.35}table.dre th:not(:first-child){min-width:92px}
+ table.dre td{padding-top:12px;padding-bottom:12px}table.dre td:first-child{min-width:150px}
+ table.dre:has(.pcol) :is(td,th):is(:nth-child(2),:nth-child(3)){background:rgba(226,240,252,.09)}
+ body #v-contrato .ct-toast{left:calc(50% + 106px);bottom:28px}
+}
+@media (min-width:1280px){
+ body{padding-left:240px}#lado{width:240px;padding:24px 18px 18px}
+ .wrap,.cab{padding-left:40px;padding-right:40px}
+ .cab::before{inset:0 calc((100% - 100vw + 240px)/2)}
+ #v-resumo,.duas{column-gap:20px}.card,body #v-contrato .ct-card{margin-bottom:20px}
+ .row{padding-left:20px;padding-right:20px}.sub-h,.pgh{padding-left:20px;padding-right:20px}
+ body #v-contrato .ct-toast{left:calc(50% + 120px)}
+ /* Pix para conferir: dados, onde dar baixa e botões na mesma linha */
+ .pxl:has(.pxe){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;column-gap:18px;align-items:center;padding:12px 20px}
+ .pxl:has(.pxe) .pxe{grid-column:2;grid-row:1/span 2;margin:0}.pxl:has(.pxe) .pxb{grid-column:3;grid-row:1/span 2;margin:0}
+}
+@media (min-width:1800px){.wrap,.cab{max-width:1560px}
+ /* com 3 apartamentos ou mais, eles passam a três por linha */
+ #v-resumo:has([data-ai]~[data-ai]~[data-ai]){grid-template-columns:repeat(6,minmax(0,1fr))}
+ #v-resumo:has([data-ai]~[data-ai]~[data-ai])>[data-ai]{grid-column:span 2}#v-resumo:has([data-ai]~[data-ai]~[data-ai])>.heroi{grid-column:1/4}
+ #v-resumo:has([data-ai]~[data-ai]~[data-ai])>.placa-l{grid-column:4/7}#v-resumo:has([data-ai]~[data-ai]~[data-ai])>.placa-l~.card.pd{grid-column:span 3}}
+/* mouse: o que é clicável responde ao passar por cima */
+@media (hover:hover) and (pointer:fine){
+ .aphd,.pill[onclick]{cursor:pointer}
+ .aphd:hover,body #v-contrato .ct-and summary:hover{background:rgba(255,255,255,.05)}
+ #lado .ldn button:not(.on):not(.mais):hover,#lado .ldp button:hover,.pop>button:hover{background:rgba(255,255,255,.09)}
+ .rd:not(:disabled):hover,.bigadd:hover,.seg button:not(.on):hover,.pill[onclick]:hover,.iconbt:hover,.clr:hover,.mchip:not(.on):hover,.pxb button:not(:disabled):hover{filter:brightness(1.18)}
+ .mesat:hover{color:var(--ouro)}
+ .rows>.row:hover,table tr:not(:first-child):hover td{background-color:rgba(226,240,252,.06)}
+}
 
 /* quem pede menos transparência no aparelho recebe o cartão quase opaco */
 @media (min-width:700px){nav{background-image:linear-gradient(180deg,rgba(66,88,112,.97),rgba(56,79,103,.97) 34%,rgba(17,41,66,.98))}}
