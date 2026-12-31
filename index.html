@@ -209,7 +209,7 @@ tr.cur td{background:var(--card2)}
 .vbadge.ko{background:rgba(248,113,113,.14);color:var(--red)}
 .vbadge.nd{background:var(--card2);color:var(--mut)}
 </style>
-<link rel="stylesheet" href="visual.css?v=3"><!-- visual de vidro -->
+<link rel="stylesheet" href="visual.css?v=4"><!-- visual de vidro -->
 </head>
 <body>
 <header id="topo">
@@ -632,14 +632,27 @@ const PREDIO='<span class="ico"><svg viewBox="0 0 24 24"><path d="M5 21V5.500A1.
 function vResumo(){
  const t=totStats(MES);
  const nq=totQuartos(), col=(l,v,c)=>`<div><span>${l}</span><b class="${c||''}">${brl(v)}</b></div>`;
+ /* 12 meses, até hoje (ou até o mês escolhido, se ele estiver fora dessa janela): trocar de mês só muda a barra destacada */
+ const sel=mAbs(ANO,MES),hj=mAbs(HOJE.ano,HOJE.mes);
+ const evo=[];for(let n=sel>hj||sel<hj-11?sel:hj,k=0;k<12;k++,n--){const y=ANO0+Math.floor(n/12),m=MESES[(n%12+12)%12],x=totStats(m,y);if(x.rec>0||x.cus>0)evo.unshift({y,m,v:x.lucro});}
+ const pos=evo.findIndex(e=>e.m===MES&&e.y===ANO), ant=pos>0?evo[pos-1]:null, dif=ant?Math.round(t.lucro-ant.v):0;
+ const cmp=ant?`<div class="cmp ${dif<0?'cai':dif>0?'sobe':''}">${dif?`<svg viewBox="0 0 24 24"><path d="${dif>0?'M12 19V6M6 11.500L12 5.500l6 6':'M12 5v13M6 12.500l6 6 6-6'}"/></svg><b>${brl(Math.abs(dif))}</b> a ${dif>0?'mais':'menos'} que ${NOMES[ant.m].toLowerCase()}`:'igual a '+NOMES[ant.m].toLowerCase()}</div>`:'';
+ const vagos=[];DATA.forEach(ap=>{if(ativoNo(ap,ANO,MES))ap.quartos.forEach(q=>{if(ativoNo(q,ANO,MES)&&!(cel(q,MES).v>0))vagos.push(q.quarto+' · '+ap.nome);});});
+ const vg=!t.ocup?'':vagos.length?(vagos.length>1?'Vagos: ':'Vago: ')+vagos.slice(0,2).map(esc).join('; ')+(vagos.length>2?' e mais '+(vagos.length-2):''):'Todos os quartos alugados';
+ const prog=(feito,tot,txt)=>tot>0?`<div class="prog"><i style="width:${Math.max(0,Math.min(100,feito/tot*100))}%"></i></div><div class="progt">${txt(pc(feito/tot,0))}</div>`:'';
  let h=`<div class="heroi"><div class="l">Lucro em ${NOMES[MES].toLowerCase()}</div>
-   <div class="v ${t.lucro>=0?'':'r'}">${brl(t.lucro)}</div>
+   <div class="v ${t.lucro>=0?'':'r'}">${brl(t.lucro)}</div>${cmp}
    <div class="s">margem ${pc(t.marg,1)}% · caixa realizado ${brl(t.caixa)}</div></div>${Pix.resumo()}
- <div class="card pd placa-l"><div><div class="rot">Quartos ocupados</div><div class="num">${t.ocup} de ${nq}</div></div>
-  <div class="placa"><i>OCUPAÇÃO</i><b>${nq?pc(t.ocup/nq,0):0}%</b></div></div>
- <div class="card pd"><div class="rot">Aluguéis do mês</div><div class="cols">${col('Previsto',t.rec)}${col('Recebido',t.recPg)}${col('A receber',t.recAb,t.recAb>0?'a':'')}</div></div>
- <div class="card pd"><div class="rot">Despesas do mês</div><div class="cols">${col('Previsto',t.cus)}${col('Pago',t.cusPg)}${col('A pagar',t.cusAb,t.cusAb>0?'a':'')}</div></div>
- <h2 class="sec">Apartamentos</h2>`;
+ <div class="card pd qts"><div class="placa-l"><div><div class="rot">Quartos ocupados</div><div class="num">${t.ocup} de ${nq}</div></div>
+  <div class="placa"><i>OCUPAÇÃO</i><b>${nq?pc(t.ocup/nq,0):0}%</b></div></div>${vg?`<div class="progt">${vg}</div>`:''}</div>
+ <div class="card pd alu"><div class="rot">Aluguéis do mês</div><div class="cols">${col('Previsto',t.rec)}${col('Recebido',t.recPg)}${col('A receber',t.recAb,t.recAb>0?'a':'')}</div>${prog(t.recPg,t.rec,x=>x+'% recebido')}</div>
+ <div class="card pd des"><div class="rot">Despesas do mês</div><div class="cols">${col('Previsto',t.cus)}${col('Pago',t.cusPg)}${col('A pagar',t.cusAb,t.cusAb>0?'a':'')}</div>${prog(t.cusPg,t.cus,x=>x+'% pago')}</div>`;
+ /* o que falta resolver: quem não pagou e o que falta pagar, com o botão de dar baixa ali mesmo */
+ const pend=listaPend(), ab=pend.filter(p=>!p.feita), soma=rec=>ab.filter(p=>p.rec===rec).reduce((a,p)=>a+p.v,0), MAX=6;
+ h+=`<div class="rs-pd"><h2 class="sec">Falta resolver</h2><div class="card">`+(ab.length?`<div class="pgh"><span class="a">A receber <b>${brl(soma(true))}</b></span><span class="r">A pagar <b>${brl(soma(false))}</b></span></div>`:'')
+  +`<div class="rows">${pend.slice(0,MAX).map(linhaPend).join('')||`<div class="row emdia"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></svg><div class="info"><div class="t">Tudo em dia</div><div class="d">Nada a receber nem a pagar até ${NOMES[MES].toLowerCase()}</div></div></div>`}</div>`
+  +(pend.length>MAX?`<button class="addbt" onclick="vai('fluxo')">ver todas as ${pend.length} no Fluxo</button>`:'')+`</div></div>
+ <div class="rs-ap"><h2 class="sec">Apartamentos</h2>`;
  DATA.forEach((ap,ai)=>{if(!ativoNo(ap,ANO,MES))return;const s=apStats(ap,MES);const p=s.rec?Math.min(100,s.recPg/s.rec*100):0;const aberto=!!DREOPEN[ai];
   h+=`<div class="card" data-ai="${ai}"><div class="aphd" onclick="toggleDre(${ai},this)">${PREDIO}
    <div class="ni"><div class="n">${esc(ap.nome)}</div><div class="sub"><span>${s.ocup}/${s.nq} quartos</span><span>caixa ${brl(s.caixa)}</span></div>
@@ -647,9 +660,19 @@ function vResumo(){
    <div class="rt"><div class="v ${s.lucro>=0?'':'r'}">${brl(s.lucro)}</div>
     <div class="sub">lucro · ${pc(s.marg,0)}%</div></div><span class="chev ${aberto?'up':''}"></span></div>
    <div class="bar"><i style="width:${p}%"></i></div>${aberto?apDetalheHTML(ap):''}</div>`;});
+ h+='</div>'+evolucao(evo);
  h+=`${(()=>{const c=lerCopia();return c?`<button class="bigadd recup" onclick="recuperarCopia()">↺ Recuperar versão guardada (${esc(c.origem||'cópia')}, ${quandoTxt(Date.parse(c.em))})</button><button class="linkbt" onclick="if(confirm('Apagar a versão guardada? Os lançamentos atuais não mudam.')){try{localStorage.removeItem('4cantos_conflito')}catch(e){};render()}">descartar versão guardada</button>`:''})()}
- <p class="note">Toque em um apartamento para ver a DRE dele. Para lançar valores e dar baixa, <span class="so-cel">toque no <b>+</b>. Backup e conta ficam nos três pontinhos, no alto.</span><span class="so-pc">use <b>Lançar</b>, no menu ao lado. Backup e conta ficam no pé do menu.</span> Tudo fica salvo neste aparelho e sincroniza com a nuvem quando você está conectado.</p>`;
+ <p class="note so-cel">Backup e conta ficam nos três pontinhos, no alto da tela.</p>`;
  return h;
+}
+
+/* lucro mês a mês: a barra dourada é o mês escolhido; tocar em outra leva para aquele mês */
+function irMes(m,y){MES=m;if(y!==ANO)trocaAno(y);else renderKeep();}
+function evolucao(E){
+ if(E.length<2)return '';
+ const sobe=Math.max(0,...E.map(e=>e.v)),desce=Math.max(0,...E.map(e=>-e.v)),tot=(sobe+desce)||1,z=desce/tot*100;
+ return `<div class="card pd evo${E.length<=6?' pouco':''}"><div class="rot">Lucro por mês</div><div class="evb" style="--z:${z}%">`+E.map(e=>{const on=e.m===MES&&e.y===ANO,a=Math.abs(e.v)/tot*100;
+  return `<button class="${on?'on':''}${e.v<0?' neg':''}"${on?' aria-current="true"':''} aria-label="${NOMES[e.m]} de ${e.y}: lucro de ${brl(e.v)}" title="${NOMES[e.m]} de ${e.y}: ${brl(e.v)}" onclick="irMes('${e.m}',${e.y})"><span class="evc"><i style="${e.v<0?'top:'+(100-z)+'%':'bottom:'+z+'%'};height:${a}%"><b>${num(e.v)}</b></i></span><span class="evm">${e.m}${e.m==='JAN'||e===E[0]&&e.y!==E[E.length-1].y?'<span class="ea"> '+String(e.y).slice(2)+'</span>':''}</span></button>`;}).join('')+`</div></div>`;
 }
 
 /* ---------- LANÇAMENTOS (sanfona) ---------- */
@@ -891,6 +914,28 @@ function vDre(){
  return h;
 }
 
+/* ---------- pendências (Fluxo e Resumo) ---------- */
+function listaPend(){
+ /* pendências do primeiro ano até o mês escolhido: o que ficou sem pagar em dezembro de 2026 aparece em 2027 como atrasado */
+ const pend=[], ate=mAbs(ANO,MES);
+ for(let ano=primeiroAno();ano<=ANO;ano++) DATA.forEach((ap,ai)=>{MESES.forEach(m=>{if(mAbs(ano,m)>ate||!ativoNo(ap,ano,m))return;
+  ap.quartos.forEach((q,qi)=>{if(!ativoNo(q,ano,m))return;const c=cel(q,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'q',ai,i:qi,k:pendKey('q',ai,qi,m,ano),rec:true,ap:ap.nome,m,ano,n:nomeNoMes(q,m,ano)||q.quarto,v:falta});});
+  ap.custos.forEach((x,ci)=>{if(!ativoNo(x,ano,m))return;const c=cel(x,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'c',ai,i:ci,k:pendKey('c',ai,ci,m,ano),rec:false,ap:ap.nome,m,ano,n:x.nome,v:falta});});});});
+ /* baixas feitas agora continuam na lista (verdes, com "desfazer") até trocar de aba ou recarregar */
+ FEITAS.forEach((f,k)=>{ if(!pend.some(p=>p.k===k)) pend.push(Object.assign({},f.p,{feita:true})); });
+ /* mais atrasadas primeiro; no mesmo mês, a maior primeiro */
+ pend.sort((a,b)=>mAbs(a.ano,a.m)-mAbs(b.ano,b.m)||b.v-a.v);
+ return pend;
+}
+function linhaPend(p){
+ const hoje=mAbs(HOJE.ano,HOJE.mes);
+ const atr=hoje-mAbs(p.ano,p.m);
+  return `<div class="row${p.feita?' done':''}"><div class="info"><div class="t">${esc(p.n)}</div>
+  <div class="d">${esc(p.ap)} · ${p.m}${p.ano!==ANO?'/'+String(p.ano).slice(2):''}</div>${!p.feita&&atr>0?`<div class="d atr">atrasado há ${atr} ${atr>1?'meses':'mês'}</div>`:''}${p.feita?`<div class="d"><button class="undo" onclick="desfazPend('${p.k}')">desfazer</button></div>`:''}</div>
+  <div class="valro ${p.rec?'a':'r'}">${brl(p.v)}</div>
+  ${p.feita?`<div class="pill ok${POP==='f'+p.k?' pop':''}">✓ ${p.rec?'RECEBIDO':'PAGO'}</div>`
+   :`<div class="pill ${p.rec?'ar':'ap'}" onclick="baixaPend('${p.t}',${p.ai},${p.i},'${p.m}',${p.ano})">${p.rec?'RECEBER':'PAGAR'}</div>`}</div>`;
+}
 /* ---------- FLUXO ---------- */
 function vFluxo(){
  const rows=MESES.map(m=>{const t=totStats(m);return{m,...t};});   /* meses do ano escolhido */
@@ -912,22 +957,7 @@ function vFluxo(){
  h+=`<tr class="tot"><td>Total</td><td class="g">${num(ativos.reduce((s,r)=>s+r.recPg,0))}</td>
   <td class="r">${num(ativos.reduce((s,r)=>s+r.cusPg,0))}</td><td class="${acc>=0?'g':'r'}">${num(acc)}</td><td></td></tr></table></div>
   <div class="tfoot">valores em R$</div></div>`;
- /* pendências do primeiro ano até o mês escolhido: o que ficou sem pagar em dezembro de 2026 aparece em 2027 como atrasado */
- const pend=[], ate=mAbs(ANO,MES);
- for(let ano=primeiroAno();ano<=ANO;ano++) DATA.forEach((ap,ai)=>{MESES.forEach(m=>{if(mAbs(ano,m)>ate||!ativoNo(ap,ano,m))return;
-  ap.quartos.forEach((q,qi)=>{if(!ativoNo(q,ano,m))return;const c=cel(q,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'q',ai,i:qi,k:pendKey('q',ai,qi,m,ano),rec:true,ap:ap.nome,m,ano,n:nomeNoMes(q,m,ano)||q.quarto,v:falta});});
-  ap.custos.forEach((x,ci)=>{if(!ativoNo(x,ano,m))return;const c=cel(x,m,ano);const falta=c.v-pagoVal(c);if(falta>0.005)pend.push({t:'c',ai,i:ci,k:pendKey('c',ai,ci,m,ano),rec:false,ap:ap.nome,m,ano,n:x.nome,v:falta});});});});
- /* baixas feitas agora continuam na lista (verdes, com "desfazer") até trocar de aba ou recarregar */
- FEITAS.forEach((f,k)=>{ if(!pend.some(p=>p.k===k)) pend.push(Object.assign({},f.p,{feita:true})); });
- /* mais atrasadas primeiro; no mesmo mês, a maior primeiro */
- pend.sort((a,b)=>mAbs(a.ano,a.m)-mAbs(b.ano,b.m)||b.v-a.v);
- const hoje=mAbs(HOJE.ano,HOJE.mes);
- const linha=p=>{const atr=hoje-mAbs(p.ano,p.m);
-  return `<div class="row${p.feita?' done':''}"><div class="info"><div class="t">${esc(p.n)}</div>
-  <div class="d">${esc(p.ap)} · ${p.m}${p.ano!==ANO?'/'+String(p.ano).slice(2):''}</div>${!p.feita&&atr>0?`<div class="d atr">atrasado há ${atr} ${atr>1?'meses':'mês'}</div>`:''}${p.feita?`<div class="d"><button class="undo" onclick="desfazPend('${p.k}')">desfazer</button></div>`:''}</div>
-  <div class="valro ${p.rec?'a':'r'}">${brl(p.v)}</div>
-  ${p.feita?`<div class="pill ok${POP==='f'+p.k?' pop':''}">✓ ${p.rec?'RECEBIDO':'PAGO'}</div>`
-   :`<div class="pill ${p.rec?'ar':'ap'}" onclick="baixaPend('${p.t}',${p.ai},${p.i},'${p.m}',${p.ano})">${p.rec?'RECEBER':'PAGAR'}</div>`}</div>`;};
+ const pend=listaPend(), linha=linhaPend;
  const grupo=rec=>{const L=pend.filter(p=>p.rec===rec), ab=L.filter(p=>!p.feita), tot=ab.reduce((s,p)=>s+p.v,0), MAX=60;
   let g=`<div class="card"><div class="pgh ${rec?'a':'r'}"><span>${rec?'A receber':'A pagar'}</span><span>${ab.length} ${ab.length===1?'item':'itens'} · <b>${brl(tot)}</b></span></div><div class="rows">`;
   if(!L.length) g+=`<div class="row"><div class="info"><div class="t m">${rec?'Nada a receber':'Nada a pagar'}</div></div></div>`;

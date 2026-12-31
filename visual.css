@@ -107,6 +107,27 @@ header.fino .curto{opacity:1;transform:none;pointer-events:auto}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .cols div{min-width:0}.cols span{display:block;font-size:13px;color:#d9e6f2}
 .cols b{display:block;font-size:min(16.5px,4.3vw);font-weight:700;letter-spacing:-.015em;margin-top:3px;white-space:nowrap}
+/* comparação com o mês anterior, progresso e gráfico de lucro */
+.cmp{display:inline-flex;align-items:center;gap:5px;margin:2px 0 9px;padding:5px 13px 5px 9px;border-radius:99px;font-size:14px;color:#eaf3fb;background:rgba(226,240,252,.13);border:1px solid rgba(255,255,255,.22)}
+.cmp:not(.sobe):not(.cai){padding-left:13px}.cmp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cmp.sobe svg{color:var(--grn)}.cmp.cai svg{color:#ffb9b1}
+.prog{height:5px;margin-top:16px;border-radius:99px;background:rgba(2,24,44,.36);overflow:hidden}.prog i{display:block;height:100%;border-radius:99px;background:#4bc896;transition:width .3s}
+.des .prog i{background:#e9c27d}.progt{font-size:13px;color:#dfeaf5;margin-top:8px;line-height:1.4}
+.evb{display:flex;gap:4px;height:158px;margin:14px -6px -8px}
+.evb button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;padding:20px 0 0;border:0;border-radius:12px;background:none;color:#dfeaf5;font:inherit}
+.evc{position:relative;flex:1;width:100%;border-bottom:0}.evc::after{content:"";position:absolute;left:-2px;right:-2px;bottom:var(--z);border-top:1px solid rgba(255,255,255,.30)}
+.evc i{position:absolute;left:50%;width:min(26px,62%);margin-left:max(-13px,-31%);min-height:2px;border-radius:5px 5px 0 0;background:rgba(172,208,236,.62)}
+.neg .evc i{border-radius:0 0 5px 5px;background:rgba(255,176,167,.72)}.on .evc i{background:var(--ouro)}.neg.on .evc i{background:#ff9f94}
+.evc b{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .15s}
+.neg .evc b{bottom:auto;top:-19px}.pouco .evc b,.on .evc b,.evb button:hover .evc b,.evb button:focus-visible .evc b{opacity:1}
+/* no celular cabem os 6 últimos meses, todos com o valor escrito */
+@media (max-width:759px){.evb button:nth-last-child(n+7){display:none}.evc b{opacity:1}}
+.evm{font-size:11px;letter-spacing:.04em;padding:7px 0 8px;white-space:nowrap}.on .evm{color:#fff;font-weight:700}
+.rs-pd .valro{width:auto;padding-left:6px}
+.rs-pd .pgh{background:rgba(6,34,56,.30);letter-spacing:0;text-transform:none;font-size:13.5px;font-weight:500}.rs-pd .pgh span:first-child,.rs-pd .pgh span:last-child{color:#dfeaf5;font-size:13.5px;font-weight:500;letter-spacing:0}
+.rs-pd .pgh b{font-size:15.5px;margin-left:4px}.rs-pd .pgh .a b{color:var(--amb)}.rs-pd .pgh .r b{color:var(--red)}
+.qts .progt{margin:12px -8px -6px;padding:7px 11px;border-radius:12px;background:rgba(6,34,56,.44)}
+.emdia{padding:18px}.emdia svg{width:24px;height:24px;margin-right:6px;fill:none;stroke:var(--grn);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 h2.sec{color:#eef5fc;margin:26px 2px 13px;text-shadow:0 1px 8px rgba(2,20,36,.75)}
 
 /* ---- cabeçalho de cartão: ícone, nome grande e valor ---- */
@@ -236,13 +257,18 @@ body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:9
  .wrap,.cab,.hd{max-width:960px;padding-left:24px;padding-right:24px}
  .pop{left:max(24px,calc(50% - 456px))}.pop.dir{right:max(24px,calc(50% - 456px))}
  .sub-h.so-2{display:flex}
- /* Resumo: lucro e ocupação lado a lado, depois aluguéis e despesas, depois os apartamentos */
- #v-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+ /* Resumo: lucro ao lado do gráfico; números do mês; apartamentos ao lado do que falta resolver */
+ #v-resumo{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px;align-items:stretch}
  #v-resumo.hidden{display:none}
- #v-resumo>h2,#v-resumo>.note,#v-resumo>.recup,#v-resumo>.linkbt{grid-column:1/-1}
- #v-resumo>.heroi{grid-column:1;grid-row:1}
- #v-resumo>.placa-l{grid-column:2;grid-row:1;align-self:end;margin-bottom:26px}
- #v-resumo>.pxligar{grid-column:1/-1;margin-top:0!important;margin-bottom:15px}
+ #v-resumo>*{grid-column:1/-1}
+ #v-resumo>.heroi{grid-column:1/7;grid-row:1;align-self:center;padding:14px 0 26px}
+ #v-resumo>.evo{grid-column:7/-1;grid-row:1}#v-resumo:not(:has(.evo))>.heroi{grid-column:1/-1}
+ #v-resumo>.alu{grid-column:1/7;grid-row:3}#v-resumo>.des{grid-column:7/-1;grid-row:3}#v-resumo>.qts{grid-row:4}
+ #v-resumo>.pxligar{grid-row:2;margin-top:0!important;margin-bottom:15px}
+ #v-resumo>.rs-ap{grid-column:1/7;grid-row:5}#v-resumo>.rs-pd{grid-column:7/-1;grid-row:5}
+ .evb .ea{display:none}
+ #v-resumo>.recup{grid-row:6}#v-resumo>.linkbt{grid-row:7}#v-resumo>.note{grid-row:8;margin-top:0}
+ #v-resumo h2.sec{margin-top:14px}#v-resumo>.evo{margin-top:14px}
  /* dentro do cartão aberto: aluguéis | despesas, integrantes | categorias, estudo | resultado */
  .lado2,.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .lado2>.ld+.ld{border-left:1px solid var(--line)}
@@ -259,7 +285,7 @@ body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:9
 @media (min-width:1024px){
  body{padding-left:212px;padding-bottom:40px;min-height:100vh}
  #topo,nav{display:none}
- body::after,body.denso::after,body.desceu::after{opacity:1}      /* aqui os apartamentos do Resumo caem na frente do sol */
+ body.desceu:not(.denso)::after,body:not(.denso)::after{opacity:.5}      /* Resumo: a foto continua viva, só um pouco mais escura */
  .selo:not(.fal){background:rgba(18,92,72,.62)}.selo.fal{background:rgba(96,70,28,.55)}
  .so-pc{display:inline}.so-cel{display:none}
  .wrap,.cab{max-width:1360px;padding-left:28px;padding-right:28px}
@@ -280,7 +306,6 @@ body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:9
  body.rolou .cab::before{opacity:1}
  .tit{display:contents}.tt{order:1;margin-right:auto}.mesnav{order:2;margin:0;gap:4px}.saldo{order:3;height:40px;font-size:14.5px;padding:0 16px 0 14px}
  .mesat{font-size:19px;min-width:216px}
- .heroi{padding-top:12px}
  .val{width:122px;padding-left:8px;padding-right:8px}
  .chart{height:190px}.chart div b,.chart div u{max-width:20px}
  .pop{left:auto}.seg{flex-wrap:wrap}
@@ -295,18 +320,19 @@ body #v-contrato .ct-toast{background:#f3f8fd;color:var(--tinta);border-radius:9
  body{padding-left:240px}#lado{width:240px;padding:24px 18px 18px}
  .wrap,.cab{padding-left:40px;padding-right:40px}
  .cab::before{inset:0 calc((100% - 100vw + 240px)/2)}
- #v-resumo,.duas{column-gap:20px}.card,body #v-contrato .ct-card{margin-bottom:20px}
+ #v-resumo,.duas{column-gap:20px}
+ .evb .ea{display:inline}
+ #v-resumo>.heroi{grid-column:1/6}#v-resumo>.evo{grid-column:6/-1;margin-top:4px}
+ #v-resumo>.alu{grid-column:1/5}#v-resumo>.des{grid-column:5/9}#v-resumo>.qts{grid-column:9/-1;grid-row:3}
+ #v-resumo>.rs-ap{grid-column:1/8}#v-resumo>.rs-pd{grid-column:8/-1}
+ .card,body #v-contrato .ct-card{margin-bottom:20px}
  .row{padding-left:20px;padding-right:20px}.sub-h,.pgh{padding-left:20px;padding-right:20px}
  body #v-contrato .ct-toast{left:calc(50% + 120px)}
  /* Pix para conferir: dados, onde dar baixa e botões na mesma linha */
  .pxl:has(.pxe){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;column-gap:18px;align-items:center;padding:12px 20px}
  .pxl:has(.pxe) .pxe{grid-column:2;grid-row:1/span 2;margin:0}.pxl:has(.pxe) .pxb{grid-column:3;grid-row:1/span 2;margin:0}
 }
-@media (min-width:1800px){.wrap,.cab{max-width:1560px}
- /* com 3 apartamentos ou mais, eles passam a três por linha */
- #v-resumo:has([data-ai]~[data-ai]~[data-ai]){grid-template-columns:repeat(6,minmax(0,1fr))}
- #v-resumo:has([data-ai]~[data-ai]~[data-ai])>[data-ai]{grid-column:span 2}#v-resumo:has([data-ai]~[data-ai]~[data-ai])>.heroi{grid-column:1/4}
- #v-resumo:has([data-ai]~[data-ai]~[data-ai])>.placa-l{grid-column:4/7}#v-resumo:has([data-ai]~[data-ai]~[data-ai])>.placa-l~.card.pd{grid-column:span 3}}
+@media (min-width:1800px){.wrap,.cab{max-width:1560px}#v-resumo .evb{height:180px}}
 /* mouse: o que é clicável responde ao passar por cima */
 @media (hover:hover) and (pointer:fine){
  .aphd,.pill[onclick]{cursor:pointer}

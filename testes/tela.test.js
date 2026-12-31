@@ -178,6 +178,21 @@ const PAINEL=()=>({aps:[
   await js("[...document.querySelectorAll('#ct_estado .ct-chip')].find(b=>b.textContent==='Nome completo').click();return 1;");assert.deepEqual(await ab(),[false,true,false,false,false,false,false]);await ate("document.activeElement.id==='ct_nome'",'levar ao nome');
   await poe(MORADOR);await escolheQuarto(0,0);await poe({end:'Rua Inventada, 10'});await js('render();return 1;');assert.equal((await ab())[1],true,'a sincronização fechou a etapa');assert.equal((await sit())[1],'preenchido');
   await js("document.getElementById('ct_prevb').click();return 1;");assert.equal(await js("document.querySelector('.ct-paperwrap').offsetParent!==null"),true);});
+ await teste('resumo: compara com o mês anterior, mostra o que falta resolver e dá baixa ali mesmo, com desfazer',async()=>{
+  await abre("D=>{const A=D.painel[0].dados.aps;[...A[0].quartos,...A[0].custos].forEach(q=>{q.meses.NOV={v:100,pago:true};});A[0].quartos[0].meses.NOV={v:900,pago:false};}");
+  await js("vai('resumo');return 1;");const L=m=>js(`totStats('${m}').lucro`);
+  const dif=Math.round(await L('DEZ')-await L('NOV'));
+  assert.match(await js("document.querySelector('.cmp').innerText"),new RegExp((dif>0?'mais':'menos')+' que novembro'));
+  assert.equal(await js("return +document.querySelector('.cmp b').textContent.replace(/\\D/g,'')"),Math.abs(dif));
+  assert.equal(await js("return document.querySelector('.evb .on').getAttribute('aria-label').startsWith('Dezembro de 2026')"),true);
+  /* a mais atrasada vem primeiro; o total é o mesmo da aba Fluxo */
+  const pri=()=>js("document.querySelector('.rs-pd .row').innerText");assert.match(await pri(),/NOV[\s\S]*atrasado há 1 mês/);
+  const tot=await js("document.querySelector('.rs-pd .pgh .a b').textContent");
+  await js("document.querySelector('.rs-pd .row .pill').click();return 1;");assert.equal(await js("cel(DATA[0].quartos[0],'NOV').pago"),true);assert.match(await pri(),/desfazer/);
+  await js("document.querySelector('.rs-pd .undo').click();return 1;");assert.equal(await js("cel(DATA[0].quartos[0],'NOV').pago"),false);assert.equal(await js("document.querySelector('.rs-pd .pgh .a b').textContent"),tot);
+  await js("vai('fluxo');return 1;");assert.equal(await js("document.querySelector('#v-fluxo .pgh.a b').textContent"),tot);
+  /* tocar numa barra do gráfico leva para aquele mês */
+  await js("vai('resumo');document.querySelector('.evb button').click();return 1;");assert.equal(await js("return MES===document.querySelector('.evb .on .evm').textContent.slice(0,3)&&MES!=='DEZ'&&document.querySelectorAll('.evb button').length>1"),true);await js("MES='DEZ';render();return 1;");});
  await teste('viabilidade: margem de 40% aprova, sem erro de arredondamento; abaixo disso continua reprovado',async()=>{await abre();
   assert.deepEqual(await js("const v=(o)=>viabCalc(Object.assign({padrao:3,fazer:5},o)).aprovado;return [v({aluguel:1900,condominio:400,luz:250,internet:110}),v({aluguel:1000}),v({aluguel:1000,valorQuarto:332}),v({aluguel:2660,padrao:4}),v({aluguel:9000,padrao:9,fazer:11}),v({aluguel:8995,padrao:9,fazer:11})]"),[true,true,false,false,true,false]);
   await js("VIAB=[{id:'v',nome:'Teste',padrao:3,fazer:5,aluguel:1900,condominio:400,luz:250,internet:110}];vai('viab');return 1;");
